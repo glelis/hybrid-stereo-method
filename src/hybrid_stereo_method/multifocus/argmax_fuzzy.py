@@ -8,7 +8,11 @@ from hybrid_stereo_method.multifocus.utils import normalize
 
 
 def compute_argmax_fuzzy(
-    focus_indicator_stack: np.ndarray, debug: bool, debug_data_path: str, fuzzy_params: dict = None
+    focus_indicator_stack: np.ndarray,
+    debug: bool,
+    debug_data_path: str,
+    fuzzy_params: dict = None,
+    z_positions=None,
 ) -> tuple:
     """
     Calcula o argmax difuso (fuzzy) para uma pilha de indicadores de foco e confiança.
@@ -63,7 +67,7 @@ def compute_argmax_fuzzy(
 
             # Calcula o argmax fuzzy e a confiança para o pixel atual
             iSel[i, j], wSel[i, j] = compute_argmax_fuzzy_1d(
-                focus_values, [i, j], debug, debug_data_path, fuzzy_params
+                focus_values, [i, j], debug, debug_data_path, fuzzy_params, z_positions
             )
 
             # normaliza o indicador de foco pixel por pixel e salvando na pilha de indicadores de foco
@@ -118,7 +122,17 @@ def calculate_weights(focus_values: np.array) -> np.array:
     return [(value / total_focus) + 1e-6 for value in focus_values]
 
 
-def compute_argmax_fuzzy_1d(focus_values, pixel_location, debug, debug_data_path, fuzzy_params=None):
+def compute_argmax_fuzzy_1d(
+    focus_values, pixel_location, debug, debug_data_path, fuzzy_params=None, z_positions=None
+):
+    """Máximo interpolado da curva de foco de um pixel (tese, seção Máximos Interpolados).
+
+    z_positions: cotas Z_j dos planos de foco. Se dadas, a parábola é ajustada sobre
+    (Z_j, mu_j), como na tese, e o vértice Z* é convertido de volta para índice
+    fracionário (interpolação linear em Z_j); com passo uniforme o índice é idêntico
+    ao do ajuste sobre j. Se None, ajusta sobre os índices j (comportamento antigo).
+    A confiança |a2| / mu(Z*) fica nas unidades do domínio do ajuste.
+    """
     if fuzzy_params is None:
         fuzzy_params = {}
     
@@ -159,7 +173,13 @@ def compute_argmax_fuzzy_1d(focus_values, pixel_location, debug, debug_data_path
     # k1 = n -1
 
     # aproxima uma funcao de segundo grau nos valores focus_values[k0..k1]
-    x_list = [i for i in range(k0, k1 + 1)]  # posicao dos pontos
+    if z_positions is not None:
+        z_positions = np.asarray(z_positions, dtype=np.float64)
+        # centrado no plano do máximo discreto, para o polyfit ficar bem condicionado
+        z_ref = z_positions[k_max]
+        x_list = [float(z_positions[i] - z_ref) for i in range(k0, k1 + 1)]
+    else:
+        x_list = [i for i in range(k0, k1 + 1)]  # posicao dos pontos
     y_list = [(focus_values[i]) for i in range(k0, k1 + 1)]
     w_list = calculate_weights(focus_values[k0 : k1 + 1])
 
@@ -180,7 +200,9 @@ def compute_argmax_fuzzy_1d(focus_values, pixel_location, debug, debug_data_path
             return k_max, 0
 
     polyfit_epsilon = fuzzy_params.get("polyfit_epsilon", 1.0e-9)
-    if A > 0 or abs(A) < polyfit_epsilon:  # se a funcao for convexa ou muito proxima de zero
+    # o limiar de degeneração vale em unidades de índice: A em Z vira A * passo^2
+    A_idx = A * float(np.median(np.diff(z_positions))) ** 2 if z_positions is not None else A
+    if A > 0 or abs(A_idx) < polyfit_epsilon:  # se a funcao for convexa ou muito proxima de zero
         # Marcador degenerado unificado: mesmo valor usado quando o foco
         # máximo é zero (frame central, confiança 0), evitando dois valores
         # físicos distintos de zMos para o mesmo conceito de "sem dado".
@@ -190,6 +212,9 @@ def compute_argmax_fuzzy_1d(focus_values, pixel_location, debug, debug_data_path
 
     else:  # calcula o ponto de maximo da funcao
         k_fuzzy = -B / (2 * A)  # ponto de maximo da funcao x
+        if z_positions is not None:
+            # vértice em Z -> índice fracionário (fora da pilha: satura nas pontas)
+            k_fuzzy = float(np.interp(k_fuzzy + z_ref, z_positions, np.arange(n)))
         # garante que o ponto esta no dominio valido de indices de frame [0, n-1]
         k_fuzzy = max(0.0, min(n - 1, k_fuzzy))
 

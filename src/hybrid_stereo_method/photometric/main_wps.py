@@ -18,6 +18,10 @@ from hybrid_stereo_method.infrastructure.io.image_io import (
     save_image,
 )
 from hybrid_stereo_method.infrastructure.utils import convert_to_grayscale
+from hybrid_stereo_method.photometric.confidence import (
+    combine_confidence,
+    curl_confidence,
+)
 from hybrid_stereo_method.photometric.ps_utils import (
     evaluate_angular_error,
 )
@@ -27,8 +31,14 @@ from hybrid_stereo_method.photometric.visualization import (
     disp_normalmap,
 )
 from hybrid_stereo_method.photometric.wps import (
+    divide_by_light_intensities,
     estimate_normals_argmax_lstsq_robust,
+    load_light_intensities,
 )
+
+# Defaults da confiança do EF (revisoes/2026-11-27-divergencias, na tese):
+# produto resíduo × rotacional, eps do rotacional ~ percentil 90 de |R| no melon14.
+DEFAULT_CONFIDENCE = {"method": "product", "curl_epsilon": 0.015, "curl_eta": 1.0}
 
 
 def main(parameters):
@@ -121,6 +131,15 @@ def main(parameters):
     logging.info("... Loading light sources ...")
     light_sources = np.load(light_path)
 
+    # Intensidades E^i (opcional): S^i / E^i reduz ao caso de luzes iguais.
+    intensities = load_light_intensities(
+        parameters.get("photometric", {}).get("parameters", {}).get("light_intensities"),
+        len(light_sources),
+    )
+    if intensities is not None:
+        logging.info(f"Dividing each image by its light intensity: {intensities.tolist()}")
+        images = divide_by_light_intensities(images, intensities)
+
     # Load mask
     # mask = read_image(mask_path, info=True)
 
@@ -143,8 +162,19 @@ def main(parameters):
     # normals, selected_areas = estimate_normals_argmax(images, light_sources)
     # normals, residuals, confidence, selected_areas = estimate_normals_argmax_lstsq(images, light_sources)
 
-    normals, albedo, confidence, selected_areas = estimate_normals_argmax_lstsq_robust(
+    normals, albedo, confidence_residual, selected_areas = estimate_normals_argmax_lstsq_robust(
         images, light_sources, wps_params
+    )
+
+    # Confiança do gradiente: resíduo (por pixel), rotacional (entre vizinhos) ou produto.
+    conf_cfg = {**DEFAULT_CONFIDENCE, **(parameters.get("photometric", {}).get("confidence") or {})}
+    confidence_curl = curl_confidence(
+        normals, epsilon=float(conf_cfg["curl_epsilon"]), eta=float(conf_cfg["curl_eta"])
+    )
+    confidence = combine_confidence(confidence_residual, confidence_curl, conf_cfg["method"])
+    logging.info(
+        f"Photometric confidence: {conf_cfg['method']} "
+        f"(curl eps={conf_cfg['curl_epsilon']}, eta={conf_cfg['curl_eta']})"
     )
 
     elapsed_time = time.time() - start_time
@@ -158,6 +188,9 @@ def main(parameters):
     # integration) can weight each normal instead of treating all as equal.
     confidence_map_path = os.path.join(output_path, "confidence_map.npy")
     np.save(confidence_map_path, confidence)
+    # os dois escores separados, para análise
+    np.save(os.path.join(output_path, "confidence_residual.npy"), confidence_residual)
+    np.save(os.path.join(output_path, "confidence_curl.npy"), confidence_curl)
 
     # convert_image_array_to_fni(normals, os.path.join(output_path, "normal_map.fni"))
 

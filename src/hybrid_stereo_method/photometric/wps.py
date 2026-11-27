@@ -1,5 +1,7 @@
 # Woodham implementation
 
+import os
+
 import numpy as np
 
 
@@ -214,3 +216,27 @@ def estimate_normals_argmax_lstsq_robust(images, light_sources, wps_params=None)
                 selected_areas[i, j, original_indices] = 255
 
     return normals, albedo, confidence, selected_areas
+
+
+def load_light_intensities(spec, n_lights: int):
+    """Intensidades E^i das luzes (tese, cap. 5): None, lista de números ou caminho .npy.
+
+    None = todas iguais (comportamento anterior). Valores devem ser finitos e > 0.
+    """
+    if spec is None:
+        return None
+    E = np.load(spec) if isinstance(spec, (str, os.PathLike)) else np.asarray(spec, dtype=np.float64)
+    E = np.asarray(E, dtype=np.float64).ravel()
+    if E.size != n_lights:
+        raise ValueError(f"light_intensities has {E.size} values for {n_lights} lights")
+    if not np.all(np.isfinite(E) & (E > 0)):
+        raise ValueError(f"light_intensities must be finite and > 0, got {E.tolist()}")
+    return E
+
+
+def divide_by_light_intensities(images, intensities):
+    """S^i / E^i: com luzes de intensidades diferentes, o modelo I = albedo E^i (u^i . n)
+    vira o de luzes iguais. intensities=None devolve as imagens inalteradas."""
+    if intensities is None:
+        return list(images)
+    return [np.asarray(img, dtype=np.float64) / float(E) for img, E in zip(images, intensities, strict=True)]

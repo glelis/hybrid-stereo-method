@@ -122,20 +122,29 @@ def main(parameters):
         smooth_sigma=preprocess_params.get("smooth_sigma"),
     )
 
-    logging.info("... Calculating argmax fuzzy ...")
-    # Calcula argmax fuzzy e confiança
-    fuzzy_params = mf_params["optimization"]
-    debug_mode = parameters["experiment"]["settings"]["debug"]
-    iSel, wSel = compute_argmax_fuzzy(focus_indicator_stack, debug_mode, debug_data_path, fuzzy_params)
-
-    logging.info("... Calculating mosaic ...")
-    # Calcula o mosaico
+    # Cotas Z_j dos planos de foco (resolvidas antes do ajuste: a parábola usa Z_j)
     frame_paths = parameters.get("filtered_dir") if experiment_type == "hybrid" else images_paths
     zFoc = resolve_z_foc(mf_params["parameters"].get("z_foc"), frame_paths)
     if len(zFoc) != image_stack.shape[0]:
         error_msg = f"Erro Crítico: A lista z_foc no arquivo YAML possui {len(zFoc)} elementos, mas a pasta contém {image_stack.shape[0]} imagens. Cada imagem deve possuir seu valor z_foc."
         logging.error(error_msg)
         raise ValueError(error_msg)
+
+    logging.info("... Calculating argmax fuzzy ...")
+    # Calcula argmax fuzzy e confiança. fit_domain "z" (padrão, tese): parábola sobre
+    # (Z_j, mu_j); "index": sobre (j, mu_j), comportamento anterior. Idênticos com
+    # passo uniforme; diferem com planos de foco irregularmente espaçados.
+    fuzzy_params = mf_params["optimization"]
+    fit_domain = fuzzy_params.get("fit_domain", "z")
+    if fit_domain not in ("z", "index"):
+        raise ValueError(f"multifocus.optimization.fit_domain must be 'z' or 'index', got {fit_domain!r}")
+    debug_mode = parameters["experiment"]["settings"]["debug"]
+    iSel, wSel = compute_argmax_fuzzy(
+        focus_indicator_stack, debug_mode, debug_data_path, fuzzy_params,
+        z_positions=zFoc if fit_domain == "z" else None,
+    )
+
+    logging.info("... Calculating mosaic ...")
     
     interpolation_type = mf_params["parameters"]["interpolation"]
     sMos, zMos = mosaic(iSel, image_stack, zFoc, interpolation_type)

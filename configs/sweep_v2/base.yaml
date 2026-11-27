@@ -32,6 +32,8 @@ multifocus:
   optimization:
     r_max: 2
     polyfit_epsilon: 1.0e-09
+    # 2026-11-27: chave nova; "index" = comportamento com que o sweep v2 rodou
+    fit_domain: index
   depth_refinement:
     enabled: false
     gaussian_size: 9
@@ -43,12 +45,20 @@ photometric:
     method: wodham_implementation_argmax
     data_scale: 1.0
     image_extension: png
+    light_intensities: null
+  # 2026-11-27: chaves novas; "residual" = comportamento com que o sweep v2 rodou
+  confidence:
+    method: residual
+    curl_epsilon: 0.015
+    curl_eta: 1.0
   solver:
     epsilon: 1.0e-06
     shadow_threshold: 0.001
     top_k: 3
     outlier_threshold_multiplier: 3
 hybrid:
+  # 2026-11-27: chave nova; "per_light" = comportamento com que o sweep v2 rodou
+  refocus: per_light
   integration:
     initial_method: zero
     initial_noise: 0.0

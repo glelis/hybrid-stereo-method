@@ -87,7 +87,13 @@ multifocus:
     r_max: 2
     
     # Epsilon value to determine if a curve is flat/convex for polyfit
+    # (in frame-index units, whatever fit_domain is)
     polyfit_epsilon: 1.0e-9
+
+    # Domain of the parabola fit: "z" fits (Z_j, mu_j) as in the thesis (cap. 4);
+    # "index" fits (j, mu_j) (old behavior). Identical for uniformly spaced focal
+    # planes; "z" is correct for irregular spacing.
+    fit_domain: z
 
   # NOTE: this block is NOT consumed by the pipeline yet
   # (depth_refinement.py is not invoked by any entry point).
@@ -109,7 +115,22 @@ photometric:
     
     # Extension of input images
     image_extension: "png"
-    
+
+    # Light intensities E^i (thesis, cap. 5): null = all equal, a list with one
+    # value per light, or a path to a .npy. Each image is divided by its E^i.
+    light_intensities: null
+
+  confidence:
+    # Gradient confidence W^ef used as integration weight:
+    #   residual: (n'/n) / (1 + sigma_r / S_max), per pixel (old behavior)
+    #   curl:     eps^2 / (eps^2 + eta R^2), R = discrete curl of the gradient (thesis, cap. 5)
+    #   product:  residual * curl (default; revisoes/2026-11-27-divergencias in the thesis repo)
+    method: product
+    # eps ~ 90th percentile of |R| on stQ-melon14; eps ~ median |R| (~2e-6) makes
+    # the score binary and hurts the integration.
+    curl_epsilon: 0.015
+    curl_eta: 1.0
+
   solver:
     # Parameters for Weighted/Robust solvers
     
@@ -131,6 +152,11 @@ photometric:
     outlier_threshold_multiplier: 3
 
 hybrid:
+  # Per-light refocused images (Etapa 2): "common" (default, thesis) interpolates
+  # every light's stack at the fractional index of the Z^em of the averaged
+  # images; "per_light" runs the whole multifocus on each light (old behavior).
+  refocus: common
+
   integration:
     # Integration method (starting point)
     initial_method: "zero"
@@ -162,7 +188,10 @@ hybrid:
     # Weight for the hints map. Sweep v2: plateau at 1.0-2.0 on textured scenes
     # (ties; 1.0 chosen; 0.1 -> 1.0: d3 0.941 -> 0.959); was 0.1. With the sharper zMos of
     # smooth_sigma 3.5 the hints deserve more weight.
-    hints_weight: 1.0
+    # 2026-11-27 (stage Dhints, docs/relatorios/2026-11-27-divergencias.md): with the
+    # common refocus and the curl confidence the normals improved and the optimum moved
+    # to 0.2 (sweep rule over d1-d3; ties only with 0.3): d1 0.986, d2 0.988, d3 0.970.
+    hints_weight: 0.2
     
     # Maximum recursion level for the integration algorithm
     max_level: 30

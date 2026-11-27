@@ -319,6 +319,46 @@ def stage_vfinal(ds: str, ctx: StageContext) -> list[RunSpec]:
     return specs
 
 
+# Configuração recomendada do sweep v2 (lap k9 + σ 3,5 + hints 1,0; sem hints em cena sem textura).
+REC = {f"{FM}.method": "laplacian", f"{FM}.parameters.kernel_size": 9, f"{PRE}.smooth_sigma": 3.5,
+       f"{INT}.use_hints": True, f"{INT}.hints_weight": 1.0}
+REC_SEM_TEXTURA = {**REC, f"{INT}.use_hints": False, f"{INT}.initial_method": "zero"}
+_D_SWITCHES = {
+    # (refocus, confidence.method, fit_domain)
+    "antigo": ("per_light", "residual", "index"),   # regressão: deve reproduzir Vhints/uh1_hw1
+    "refoco": ("common", "residual", "index"),       # item 1 isolado
+    "rotacional": ("per_light", "product", "index"),  # item 2 isolado
+    "z": ("per_light", "residual", "z"),            # item 8 isolado (= antigo com passo uniforme)
+    "novo": ("common", "product", "z"),             # tudo ligado = novos padrões do código
+}
+
+
+def stage_d(ds: str, ctx: StageContext) -> list[RunSpec]:
+    """Divergências tese × código (revisoes/2026-11-27-divergencias, na tese): cada item
+    ligado isoladamente e todos juntos, sobre a config recomendada, runs completos."""
+    base_ov = REC_SEM_TEXTURA if ds == "d4" else REC
+    specs = []
+    for name, (refocus, conf, dom) in _D_SWITCHES.items():
+        delta = {"hybrid.refocus": refocus, "photometric.confidence.method": conf,
+                 "multifocus.optimization.fit_domain": dom}
+        specs.append(RunSpec("D", ds, name, {**base_ov, **delta}, "full", delta=delta))
+    return specs
+
+
+def stage_dhints(ds: str, ctx: StageContext) -> list[RunSpec]:
+    """Peso das âncoras com o código novo: os deltas do Vhints sobre o run D/<ds>/novo."""
+    src = latest_done_run(RESULTS / "D" / ds / "novo")
+    if src is None:
+        raise SystemExit(f"rode o estágio D em {ds} antes (D/{ds}/novo sem metrics.json)")
+    refocus, conf, dom = _D_SWITCHES["novo"]
+    base_ov = {**REC, "hybrid.refocus": refocus, "photometric.confidence.method": conf,
+               "multifocus.optimization.fit_domain": dom}
+    deltas = [{f"{INT}.use_hints": False, f"{INT}.initial_method": "zero"}] + [
+        {f"{INT}.use_hints": True, f"{INT}.hints_weight": w} for w in (0.03, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 5.0)
+    ]
+    return [_spec("Dhints", ds, d, "integration", base_ov, str(src)) for d in deltas]
+
+
 STAGES: dict[str, Callable[[str, StageContext], list[RunSpec]]] = {
     "S0": stage_s0,
     "S0conv": stage_s0conv,
@@ -331,6 +371,8 @@ STAGES: dict[str, Callable[[str, StageContext], list[RunSpec]]] = {
     "V": stage_v,
     "Vhints": stage_vhints,
     "Vfinal": stage_vfinal,
+    "D": stage_d,
+    "Dhints": stage_dhints,
 }
 
 

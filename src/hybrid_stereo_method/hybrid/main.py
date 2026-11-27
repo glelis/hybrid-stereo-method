@@ -5,6 +5,7 @@ import os
 import re
 from datetime import datetime
 
+import numpy as np
 import yaml
 from natsort import natsorted
 
@@ -26,6 +27,9 @@ from hybrid_stereo_method.infrastructure.utils import (
     resolve_z_foc,
 )
 from hybrid_stereo_method.multifocus.main import main as multifocus_stereo_main
+from hybrid_stereo_method.multifocus.mosaic import mosaic
+
+REFOCUS_MODES = ("common", "per_light")
 
 
 def select_per_light_smos(files):
@@ -139,6 +143,22 @@ def build_integration_config(integration_params: dict, debug: bool) -> Integrate
         verbose=debug,
         report_step=report_step,
     )
+
+
+def refocus_stack_common(image_stack, iSel, z_foc, interpolation_type):
+    """Imagem refocada de UMA luz no índice fracionário iSel do Z^em comum (tese, Etapa 2).
+
+    image_stack: (m, H, W, C) na ordem de z_foc; iSel: (H, W), calculado sobre as
+    imagens médias. Todas as luzes usam o mesmo iSel, então em cada pixel todos os
+    mosaicos combinam os mesmos planos de foco com os mesmos pesos.
+    """
+    image_stack = np.asarray(image_stack)
+    if image_stack.shape[1:3] != np.shape(iSel):
+        raise ValueError(f"stack {image_stack.shape[1:3]} and iSel {np.shape(iSel)} sizes differ")
+    if image_stack.shape[0] != len(z_foc):
+        raise ValueError(f"{image_stack.shape[0]} frames for {len(z_foc)} z_foc values")
+    sMos, _ = mosaic(np.asarray(iSel, dtype=np.float64), image_stack, list(z_foc), interpolation_type)
+    return sMos
 
 
 def fallback_without_hints(
@@ -270,7 +290,15 @@ def main(parameters):
     parameters["output_path_multifocus"] = os.path.join(output_path, "multifocus_stereo", "average")
 
     # Execute the multifocus stereo method
-    multifocus_stereo_main(parameters)
+    iSel_average, _, _, _ = multifocus_stereo_main(parameters)
+
+    # Etapa 2: imagens refocadas por luz. "common" (padrão, tese): todas as luzes
+    # interpoladas no índice do Z^em das imagens médias. "per_light": o EM completo
+    # roda em cada luz (comportamento anterior; mosaicos inconsistentes entre luzes).
+    refocus_mode = parameters.get("hybrid", {}).get("refocus", "common")
+    if refocus_mode not in REFOCUS_MODES:
+        raise ValueError(f"hybrid.refocus must be one of {REFOCUS_MODES}, got {refocus_mode!r}")
+    logging.info(f"Refocus mode: {refocus_mode}")
 
     # Process images for each light directory 'L'
 
@@ -288,11 +316,21 @@ def main(parameters):
             ]
         )
 
+        light_output = os.path.join(output_path, "multifocus_stereo", light_dir)
+        if refocus_mode == "common":
+            stack = np.asarray(read_images(filtered_files, info=False))
+            sMos = refocus_stack_common(
+                stack, iSel_average, mf_parameters["z_foc"],
+                parameters["multifocus"]["parameters"]["interpolation"],
+            )
+            os.makedirs(light_output, exist_ok=True)
+            np.save(os.path.join(light_output, "sMos.npy"), sMos.astype(np.float32))
+            save_image(light_output, "sMos.png", sMos)
+            continue
+
         # Update parameters for the current directory
         parameters["filtered_dir"] = filtered_files
-        parameters["output_path_multifocus"] = os.path.join(
-            output_path, "multifocus_stereo", light_dir
-        )
+        parameters["output_path_multifocus"] = light_output
 
         # Execute the multifocus stereo method for the current directory
         multifocus_stereo_main(parameters)
