@@ -117,3 +117,27 @@ def focus_indicator(
     )
 
     return focus_indicator_stack
+
+
+SMOOTH_MODES = ("gaussian", "weighted_gaussian")
+
+
+def weighted_gaussian_smooth(stack: np.ndarray, weights: np.ndarray, sigma: float) -> np.ndarray:
+    """Média gaussiana de cada quadro ponderada por W^2 (tese, cap. 4, suavização do indicador).
+
+    F~_j = G_sigma * (W^2 F_j) / G_sigma * (W^2): pixels de confiança baixa (W da primeira
+    passada, sem suavização) quase não contaminam os vizinhos. Onde a soma dos pesos é
+    nula, o quadro fica com 0. Avaliação (revisoes/2026-11-27-divergencias, item 4, na
+    tese): Z^em ligeiramente melhor em C2/C3 que a gaussiana simples, mas integração final
+    pior nos três conjuntos com textura; por isso não é o padrão.
+    """
+    if sigma is None or float(sigma) <= 0:
+        raise ValueError(f"weighted_gaussian smoothing needs smooth_sigma > 0, got {sigma!r}")
+    stack = np.asarray(stack, dtype=np.float64)
+    w2 = np.asarray(weights, dtype=np.float64) ** 2
+    den = cv2.GaussianBlur(w2, (0, 0), float(sigma))
+    out = np.empty_like(stack)
+    for j in range(stack.shape[0]):
+        num = cv2.GaussianBlur(w2 * stack[j], (0, 0), float(sigma))
+        out[j] = np.where(den > 1e-12, num / np.maximum(den, 1e-12), 0.0)
+    return out

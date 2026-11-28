@@ -16,7 +16,11 @@ from hybrid_stereo_method.infrastructure.io.image_io import (
 )
 from hybrid_stereo_method.infrastructure.utils import convert_to_grayscale, resolve_z_foc
 from hybrid_stereo_method.multifocus.argmax_fuzzy import compute_argmax_fuzzy
-from hybrid_stereo_method.multifocus.indicators.applicator import focus_indicator
+from hybrid_stereo_method.multifocus.indicators.applicator import (
+    SMOOTH_MODES,
+    focus_indicator,
+    weighted_gaussian_smooth,
+)
 from hybrid_stereo_method.multifocus.mosaic import mosaic
 from hybrid_stereo_method.multifocus.utils import calculate_error_image, normalize
 
@@ -109,13 +113,21 @@ def main(parameters):
     focus_measure_params = mf_params["focus_measure"]
     preprocess_params = focus_measure_params["preprocessing"]
     
+    # smooth_mode (tese, cap. 4): "gaussian" (padrão) suaviza cada quadro com G_sigma;
+    # "weighted_gaussian" calcula o indicador sem suavização, tira W^em de uma primeira
+    # passada do máximo interpolado e faz a média gaussiana ponderada por W^2.
+    smooth_mode = preprocess_params.get("smooth_mode", "gaussian")
+    if smooth_mode not in SMOOTH_MODES:
+        raise ValueError(f"multifocus.focus_measure.preprocessing.smooth_mode must be one of {SMOOTH_MODES}, got {smooth_mode!r}")
+    weighted = bool(preprocess_params["smooth"]) and smooth_mode == "weighted_gaussian"
+
     focus_indicator_stack = focus_indicator(
         gray_image_stack,
         focus_measure_params["method"],
         focus_measure_params["parameters"]["kernel_size"],
         focus_measure_params["parameters"]["radius"],
         preprocess_params["square"],
-        preprocess_params["smooth"],
+        preprocess_params["smooth"] and not weighted,
         preprocess_params.get("spatial_median_filter", False),
         preprocess_params["zero_border"],
         median_ksize=int(preprocess_params.get("median_ksize", 5)),
@@ -139,9 +151,20 @@ def main(parameters):
     if fit_domain not in ("z", "index"):
         raise ValueError(f"multifocus.optimization.fit_domain must be 'z' or 'index', got {fit_domain!r}")
     debug_mode = parameters["experiment"]["settings"]["debug"]
+    z_fit = zFoc if fit_domain == "z" else None
+    if weighted:
+        logging.info("... Weighted smoothing: first pass of the argmax fuzzy ...")
+        _, w_first = compute_argmax_fuzzy(
+            focus_indicator_stack, False, debug_data_path, fuzzy_params,
+            z_positions=z_fit, confidence_params={"method": "sharpness"},
+        )
+        focus_indicator_stack = weighted_gaussian_smooth(
+            focus_indicator_stack, w_first, preprocess_params.get("smooth_sigma")
+        )
+    # W^em: multifocus.confidence (método sharpness | sharpness_x_strength, eps1)
     iSel, wSel = compute_argmax_fuzzy(
         focus_indicator_stack, debug_mode, debug_data_path, fuzzy_params,
-        z_positions=zFoc if fit_domain == "z" else None,
+        z_positions=z_fit, confidence_params=mf_params.get("confidence"),
     )
 
     logging.info("... Calculating mosaic ...")
@@ -155,8 +178,9 @@ def main(parameters):
     logging.info("saving iSel and wSel")
     save_image(output_path, "iSel.png", iSel)
     save_image(output_path, "wSel.png", wSel)
+    np.save(os.path.join(output_path, "wSel.npy"), wSel.astype(np.float32))
     convert_image_array_to_fni(normalize(iSel), os.path.join(output_path, "iSel.fni"))
-    convert_image_array_to_fni(normalize(wSel), os.path.join(output_path, "wSel.fni"))
+    convert_image_array_to_fni(wSel, os.path.join(output_path, "wSel.fni"))
 
     logging.info("saving sMos and zMos")
     save_image(output_path, "sMos.png", sMos)
@@ -170,9 +194,10 @@ def main(parameters):
     # Do NOT normalize zMos, we need it to keep physical Z distance values
     convert_image_array_to_fni(zMos, os.path.join(output_path, "zMos.fni"))
 
-    # Add confidence as a new channel to zMos
-    # confidence_extra_exp = np.expand_dims(wSel, axis=-1)
-    zMos_with_confidence = np.stack((zMos, normalize(wSel)), axis=-1)
+    # Add confidence as a new channel to zMos. wSel já está em [0, 1]; NÃO renormalizar:
+    # com sharpness_x_strength a escala absoluta (c1 ~ 0 sem textura) é o sinal, e o
+    # peso de cada âncora no integrador é w^Z = zeta * W^em (zeta = hints_weight).
+    zMos_with_confidence = np.stack((zMos, wSel), axis=-1)
     convert_image_array_to_fni(
         zMos_with_confidence, os.path.join(output_path, "zMos_with_confidence.fni")
     )

@@ -359,6 +359,42 @@ def stage_dhints(ds: str, ctx: StageContext) -> list[RunSpec]:
     return [_spec("Dhints", ds, d, "integration", base_ov, str(src)) for d in deltas]
 
 
+_E_SWITCHES = {
+    # (multifocus.confidence.method, preprocessing.smooth_mode)
+    "base": ("sharpness", "gaussian"),                     # regressão: deve reproduzir D/novo
+    "hibrida": ("sharpness_x_strength", "gaussian"),        # item 3: W^em = agudeza x c1
+    "ponderada": ("sharpness", "weighted_gaussian"),        # item 4: suavização ponderada por W^2
+    "hibrida_ponderada": ("sharpness_x_strength", "weighted_gaussian"),
+}
+_D_NOVO = {"hybrid.refocus": "common", "photometric.confidence.method": "product",
+           "multifocus.optimization.fit_domain": "z"}
+
+
+def stage_e(ds: str, ctx: StageContext) -> list[RunSpec]:
+    """Itens 3 e 4 das divergências (2026-11-28) sobre D/novo, runs completos. Inclui d4
+    COM âncoras: a híbrida deve dispensar a regra manual "sem textura, use_hints False"."""
+    specs = []
+    for name, (wem, smooth) in _E_SWITCHES.items():
+        delta = {"multifocus.confidence.method": wem, f"{PRE}.smooth_mode": smooth}
+        specs.append(RunSpec("E", ds, name, {**REC, **_D_NOVO, **delta}, "full", delta=delta))
+    return specs
+
+
+def stage_ehints(ds: str, ctx: StageContext) -> list[RunSpec]:
+    """Item 5: curva de zeta (hints_weight) para cada variante do estágio E."""
+    specs = []
+    for name, (wem, smooth) in _E_SWITCHES.items():
+        src = latest_done_run(RESULTS / "E" / ds / name)
+        if src is None:
+            raise SystemExit(f"rode o estágio E em {ds} antes (E/{ds}/{name} sem metrics.json)")
+        base_ov = {**REC, **_D_NOVO, "multifocus.confidence.method": wem, f"{PRE}.smooth_mode": smooth}
+        deltas = [{f"{INT}.use_hints": False, f"{INT}.initial_method": "zero"}] + [
+            {f"{INT}.use_hints": True, f"{INT}.hints_weight": w} for w in (0.03, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0, 5.0)
+        ]
+        specs += [_spec("Ehints", ds, d, "integration", base_ov, str(src), prefix=f"{name}_") for d in deltas]
+    return specs
+
+
 STAGES: dict[str, Callable[[str, StageContext], list[RunSpec]]] = {
     "S0": stage_s0,
     "S0conv": stage_s0conv,
@@ -373,6 +409,8 @@ STAGES: dict[str, Callable[[str, StageContext], list[RunSpec]]] = {
     "Vfinal": stage_vfinal,
     "D": stage_d,
     "Dhints": stage_dhints,
+    "E": stage_e,
+    "Ehints": stage_ehints,
 }
 
 

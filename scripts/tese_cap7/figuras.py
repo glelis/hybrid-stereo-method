@@ -65,7 +65,10 @@ PALETA = {
 COR_DS = {"d1": PALETA["azul"], "d2": PALETA["laranja"], "d3": PALETA["verde"], "d4": PALETA["ambar"]}
 MARCA_DS = {"d1": "o", "d2": "s", "d3": "^", "d4": "D"}
 MAPA_ALTURA = "viridis"
-ZETA_ADOTADO = 0.2  # regra do sweep v2 aplicada ao estágio Dhints (código de 2026-11-27)
+ZETA_ADOTADO = 0.3  # estágio Ehints (código de 2026-11-28: W^em = agudeza × c1), mesmo ζ nos 4 conjuntos
+ETAPA = "Ehints"
+CFG_REC = "hibrida_uh1_hw0.3"
+CFG_EF = "hibrida_uh0_initzero"
 MAPA_ERRO = "Reds"
 
 plt.rcParams.update(
@@ -153,8 +156,8 @@ def escala_gt(ds: str, b: int) -> tuple[float, float]:
     para todos os métodos do mesmo conjunto, para que os erros sejam comparáveis.
     """
     # C4 (sem textura): com âncoras o r é negativo; a escala vem do run sem âncoras.
-    cfg = "uh0_initzero" if ds == "d4" else "uh1_hw0.2"
-    rd = run("Dhints", ds, cfg)
+    cfg = CFG_EF if ds == "d4" else CFG_REC
+    rd = run(ETAPA, ds, cfg)
     return ajusta(altura_final(rd, b), gt_altura(ds))
 
 
@@ -221,8 +224,8 @@ def fig_conjuntos() -> None:
 def fig_mapas(ds: str = "d1") -> None:
     """Mapas intermediários e finais de um conjunto (2 × 4)."""
     b = banda(ds)
-    rd = run("Dhints", ds, "uh1_hw0.2")
-    rd0 = run("Dhints", ds, "uh0_initzero")
+    rd = run(ETAPA, ds, CFG_REC)
+    rd0 = run(ETAPA, ds, CFG_EF)
     gt = gt_altura(ds)
     a, c = escala_gt(ds, b)
     luz = sorted((rd / "multifocus_stereo").glob("L000*"))[0]
@@ -247,7 +250,7 @@ def fig_mapas(ds: str = "d1") -> None:
         (r"normais do EF", np.clip((nrm + 1) / 2, 0, 1), None, None),
         (r"$W^{\mathrm{ef}}$", wef, "Greys_r", ""),
         (r"EF sem âncoras ($\zeta=0$)", alinhado_em_cena(zef, gt, a, c), MAPA_ALTURA, "altura"),
-        (r"$Z^{\mathrm{syn}}$ ($\zeta=0{,}2$)", alinhado_em_cena(zsyn, gt, a, c), MAPA_ALTURA, "altura"),
+        (r"$Z^{\mathrm{syn}}$ ($\zeta=0{,}3$)", alinhado_em_cena(zsyn, gt, a, c), MAPA_ALTURA, "altura"),
         (r"$Z^{\mathrm{ref}}$", zref, MAPA_ALTURA, "altura"),
     ]
     fig, axs = plt.subplots(2, 4, figsize=(11, 4.6))
@@ -275,8 +278,8 @@ def fig_erros() -> None:
         gt = gt_altura(ds)
         a, c = escala_gt(ds, b)
         zref = gt_em_cena(gt, a, c)
-        rd = run("Dhints", ds, "uh1_hw0.2")
-        rd0 = run("Dhints", ds, "uh0_initzero")
+        rd = run(ETAPA, ds, CFG_REC)
+        rd0 = run(ETAPA, ds, CFG_EF)
         ests = [
             ("EM isolado ($Z^{\\mathrm{em}}$)", load_zmos(rd)[b:]),
             ("EF sem âncoras", altura_final(rd0, b)),
@@ -312,8 +315,8 @@ def fig_perfis() -> None:
         b = banda(ds)
         gt = gt_altura(ds)
         a, c = escala_gt(ds, b)
-        rd = run("Dhints", ds, "uh1_hw0.2")
-        rd0 = run("Dhints", ds, "uh0_initzero")
+        rd = run(ETAPA, ds, CFG_REC)
+        rd0 = run(ETAPA, ds, CFG_EF)
         y = linha_perfil(gt)
         xs = np.arange(gt.shape[1])
         series = [
@@ -348,9 +351,9 @@ def fig_peso_ancoras() -> None:
     dados = {}
     for ds in DS:
         xs, rs = [], []
-        for cfg, x in [("uh0_initzero", X0)] + [(f"uh1_hw{p}", float(p)) for p in pesos]:
+        for cfg, x in [(CFG_EF, X0)] + [(f"hibrida_uh1_hw{p}", float(p)) for p in pesos]:
             try:
-                rd = run("Dhints", ds, cfg)
+                rd = run(ETAPA, ds, cfg)
             except FileNotFoundError:
                 continue
             m = json.loads((rd / "evaluation" / "metrics.json").read_text())
@@ -383,7 +386,7 @@ def fig_peso_ancoras() -> None:
     ax1.set_xticklabels(["0", "0,03", "0,1", "0,3", "1", "5"])
     ax1.set_xlim(0.007, 9)
     ax1.set_ylim(-0.4, 1.02)
-    ax1.text(ZETA_ADOTADO * 1.08, 0.55, r"$\zeta=0{,}2$", fontsize=8, color=PALETA["cinza"])
+    ax1.text(ZETA_ADOTADO * 1.08, 0.55, r"$\zeta=0{,}3$", fontsize=8, color=PALETA["cinza"])
     ax1.set_xlabel(r"peso global das âncoras $\zeta$")
     ax1.set_ylabel(r"$r$ de Pearson ($Z^{\mathrm{syn}}$ × $Z^{\mathrm{ref}}$)")
     ax1.set_title("(a) quatro conjuntos", fontsize=9, loc="left")
@@ -409,23 +412,30 @@ def fig_sem_textura() -> None:
     ds = "d4"
     b = banda(ds)
     gt = gt_altura(ds)
-    rd1 = run("Dhints", ds, "uh1_hw0.2")
-    rd0 = run("Dhints", ds, "uh0_initzero")
-    a, c = ajusta(altura_final(rd0, b), gt)  # ζ=1 tem r<0: escala vem do ζ=0
+    rd1 = run(ETAPA, ds, CFG_REC)
+    rd0 = run(ETAPA, ds, CFG_EF)
+    a, c = ajusta(altura_final(rd0, b), gt)  # escala do run sem âncoras, como em escala_gt
     zref = gt_em_cena(gt, a, c)
     vmin, vmax = np.nanpercentile(zref, [0.5, 99.5])
     luz = sorted((DADOS / DS[ds]).glob("L000*"))[0]
     quadro = sorted(luz.glob("zf*"))[6]
+    zc = read_fni_to_image_array(rd1 / "multifocus_stereo" / "average" / "zMos_with_confidence.fni")
+    wem_d4 = zc[..., 1][b:]
+    print(f"d4: média de W^em = {float(np.mean(wem_d4)):.4f}")
     paineis = [
         ("quadro da pilha", para_exibir(ler_png(quadro / "sVal.png")[b:]), None),
         (r"$Z^{\mathrm{em}}$", alinhado_em_cena(load_zmos(rd1)[b:], gt, a, c), MAPA_ALTURA),
-        (r"EM+EF, $\zeta=0{,}2$", alinhado_em_cena(altura_final(rd1, b), gt, a, c), MAPA_ALTURA),
+        (r"$W^{\mathrm{em}}$ (escala $[0,1]$)", wem_d4, "wem"),
+        (r"EM+EF, $\zeta=0{,}3$", alinhado_em_cena(altura_final(rd1, b), gt, a, c), MAPA_ALTURA),
         (r"EF sem âncoras, $\zeta=0$", alinhado_em_cena(altura_final(rd0, b), gt, a, c), MAPA_ALTURA),
         (r"$Z^{\mathrm{ref}}$", zref, MAPA_ALTURA),
     ]
-    fig, axs = plt.subplots(1, 5, figsize=(13, 2.5))
+    fig, axs = plt.subplots(1, 6, figsize=(15.5, 2.5))
     for ax, (tit, img, cmap) in zip(axs, paineis):
-        if cmap:
+        if cmap == "wem":
+            imw = ax.imshow(img, cmap="Greys_r", vmin=0, vmax=1)
+            barra(fig, imw, ax, "")
+        elif cmap:
             im = ax.imshow(img, cmap=cmap, vmin=vmin, vmax=vmax)
         else:
             ax.imshow(img)
@@ -448,8 +458,8 @@ def regioes() -> None:
         a, c = escala_gt(ds, b)
         zref = gt_em_cena(gt, a, c)
         m = mascara_descont(ds, b)
-        rd = run("Dhints", ds, "uh1_hw0.2")
-        rd0 = run("Dhints", ds, "uh0_initzero")
+        rd = run(ETAPA, ds, CFG_REC)
+        rd0 = run(ETAPA, ds, CFG_EF)
         for nome, est in [
             ("EM", load_zmos(rd)[b:]),
             ("EF", altura_final(rd0, b)),

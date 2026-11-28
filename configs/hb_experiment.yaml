@@ -76,6 +76,14 @@ multifocus:
       # Sweep v2: 3.5 is the peak (0.75 < 1.5 < 2.5 < 3.5 > 5.0 on every center);
       # multifocus r on d1 0.61 -> 0.93.
       smooth_sigma: 3.5
+
+      # How smoothing is applied (thesis, cap. 4), with sigma = smooth_sigma:
+      #   gaussian          : G_sigma on each frame (default)
+      #   weighted_gaussian : G_sigma * (W^2 F) / G_sigma * (W^2), W = W^em of a first
+      #                       pass without smoothing (2x the multifocus time).
+      # 2026-11-28 (revisoes/2026-11-27-divergencias, item 4): weighted gives a slightly
+      # better Z^em on C2/C3 but a worse final r on C1-C3 (up to -0.012).
+      smooth_mode: gaussian
       
       # Whether to zero out the borders to avoid artifacts
       zero_border: False
@@ -94,6 +102,18 @@ multifocus:
     # "index" fits (j, mu_j) (old behavior). Identical for uniformly spaced focal
     # planes; "z" is correct for irregular spacing.
     fit_domain: z
+
+  confidence:
+    # Confidence W^em of the interpolated maximum (integration weight of the hints):
+    #   sharpness            : |a2| / mu~ min-max normalized (old behavior). Contrast
+    #                          invariant: blind to "no signal" in textureless scenes.
+    #   sharpness_x_strength : sharpness * mu~ / (mu~ + strength_epsilon) (c1 of the
+    #                          thesis, cap. 4) — default; ~0 without texture, so the hints
+    #                          switch themselves off and no manual use_hints: False is needed.
+    method: sharpness_x_strength
+    # eps1 in units of the focus indicator normalized by the stack max: median of mu~
+    # on stQ-melon14 (C1). Depends on bit depth/exposure/kernel: recalibrate on real data.
+    strength_epsilon: 0.25
 
   # NOTE: this block is NOT consumed by the pipeline yet
   # (depth_refinement.py is not invoked by any entry point).
@@ -181,8 +201,10 @@ hybrid:
     pixel_size: 1.80
 
     # Whether to use the depth map from multifocus as hints.
-    # Textureless scenes (sweep v2, white01): set False — the focus stack carries
-    # no depth there and any hints weight wrecks the result (0.81 off vs 0.09 at 0.1).
+    # Since 2026-11-28 (W^em = sharpness_x_strength) textureless scenes no longer need
+    # False: W^em ~ 0 there (mean 0.003 on white01) and the hints switch themselves off
+    # (white01: 0.77 with hints at zeta 0.3 vs 0.81 without). With
+    # multifocus.confidence.method: sharpness any hints weight wrecks it (-0.15 at 0.2).
     use_hints: True
     
     # Weight for the hints map. Sweep v2: plateau at 1.0-2.0 on textured scenes
@@ -191,7 +213,13 @@ hybrid:
     # 2026-11-27 (stage Dhints, docs/relatorios/2026-11-27-divergencias.md): with the
     # common refocus and the curl confidence the normals improved and the optimum moved
     # to 0.2 (sweep rule over d1-d3; ties only with 0.3): d1 0.986, d2 0.988, d3 0.970.
-    hints_weight: 0.2
+    # This is zeta of the thesis (cap. 6): w^Z = zeta * W^em per pixel. Its optimum
+    # depends on the scale of W^em/W^ef and must be calibrated (never ~1 in the tests).
+    # 2026-11-28 (stage Ehints, docs/relatorios/2026-11-28-wem-hibrido-zeta.md): with
+    # W^em = sharpness_x_strength the sweep rule over d1-d3 ties 0.3 and 0.5 (mean 0.9809,
+    # also tied with the old W^em at 0.2: 0.9812); 0.3 chosen (better on d3 and d4).
+    # d1 0.985, d2 0.988, d3 0.970, d4 0.772 — same zeta on all four sets.
+    hints_weight: 0.3
     
     # Maximum recursion level for the integration algorithm
     max_level: 30

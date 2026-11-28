@@ -6,6 +6,25 @@ import numpy as np
 
 from hybrid_stereo_method.multifocus.utils import normalize
 
+# Confiança W^em do máximo interpolado (revisoes/2026-11-27-divergencias, item 3, na tese):
+#   sharpness            : |a2| / mu~ normalizada mín.-máx. na imagem (comportamento antigo).
+#                          Invariante ao contraste: ordena bem os pixels, mas não distingue
+#                          "pico agudo" de "não há sinal" (cena sem textura).
+#   sharpness_x_strength : sharpness x c1, c1 = mu~ / (mu~ + eps1) (força absoluta do pico,
+#                          tese cap. 4). Empata com sharpness nos conjuntos com textura e vai
+#                          a ~0 sem textura, dispensando a regra manual "sem textura, zeta = 0".
+WEM_METHODS = ("sharpness", "sharpness_x_strength")
+# mediana de mu~ (indicador normalizado pelo máximo da pilha) no stQ-melon14 (C1)
+DEFAULT_STRENGTH_EPSILON = 0.25
+
+
+def peak_strength(fnoc: np.ndarray, epsilon: float) -> np.ndarray:
+    """c1 = mu~ / (mu~ + eps1), 0 onde mu~ <= 0 (pixel sem pico)."""
+    if epsilon <= 0:
+        raise ValueError(f"multifocus.confidence.strength_epsilon must be > 0, got {epsilon}")
+    mu = np.maximum(np.asarray(fnoc, dtype=np.float64), 0.0)
+    return mu / (mu + float(epsilon))
+
 
 def compute_argmax_fuzzy(
     focus_indicator_stack: np.ndarray,
@@ -13,6 +32,7 @@ def compute_argmax_fuzzy(
     debug_data_path: str,
     fuzzy_params: dict = None,
     z_positions=None,
+    confidence_params: dict = None,
 ) -> tuple:
     """
     Calcula o argmax difuso (fuzzy) para uma pilha de indicadores de foco e confiança.
@@ -21,9 +41,17 @@ def compute_argmax_fuzzy(
         focus_indicator_stack (list[np.ndarray]): Pilha de imagens com medidas de foco.
 
     Returns:
-        tuple: Duas imagens, iSel e wSel(normalizada) contendo, respectivamente,
+        tuple: Duas imagens, iSel e wSel em [0, 1] contendo, respectivamente,
                os valores de argmax fuzzy e as confiabilidades associadas.
+
+    confidence_params: bloco multifocus.confidence ({method, strength_epsilon});
+    None = sharpness_x_strength com eps1 = DEFAULT_STRENGTH_EPSILON.
     """
+    confidence_params = confidence_params or {}
+    wem_method = confidence_params.get("method", "sharpness_x_strength")
+    if wem_method not in WEM_METHODS:
+        raise ValueError(f"multifocus.confidence.method must be one of {WEM_METHODS}, got {wem_method!r}")
+    strength_epsilon = float(confidence_params.get("strength_epsilon", DEFAULT_STRENGTH_EPSILON))
 
     if debug:
         # Cria um arquivo CSV para salvar informações de depuração
@@ -58,6 +86,7 @@ def compute_argmax_fuzzy(
     # Inicializa as imagens de resultado e confiança com zeros (tipo float64)
     iSel = np.zeros((height, width), dtype=np.float64)
     wSel = np.zeros((height, width), dtype=np.float64)
+    peak = np.zeros((height, width), dtype=np.float64)
 
     # Itera sobre cada pixel das imagens
     for i in range(height):
@@ -66,8 +95,9 @@ def compute_argmax_fuzzy(
             focus_values = np.array([frame[i, j] for frame in focus_indicator_stack])
 
             # Calcula o argmax fuzzy e a confiança para o pixel atual
-            iSel[i, j], wSel[i, j] = compute_argmax_fuzzy_1d(
-                focus_values, [i, j], debug, debug_data_path, fuzzy_params, z_positions
+            iSel[i, j], wSel[i, j], peak[i, j] = compute_argmax_fuzzy_1d(
+                focus_values, [i, j], debug, debug_data_path, fuzzy_params, z_positions,
+                return_peak=True,
             )
 
             # normaliza o indicador de foco pixel por pixel e salvando na pilha de indicadores de foco
@@ -80,6 +110,9 @@ def compute_argmax_fuzzy(
     #                focus_indicator_stack[k, i, j] = focus_values_normalized[k]
 
     wSel = normalize(wSel)
+    if wem_method == "sharpness_x_strength":
+        # sem renormalizar: a média baixa de c1 numa cena sem textura é o sinal útil
+        wSel = wSel * peak_strength(peak, strength_epsilon)
 
     return iSel, wSel
 
@@ -123,7 +156,8 @@ def calculate_weights(focus_values: np.array) -> np.array:
 
 
 def compute_argmax_fuzzy_1d(
-    focus_values, pixel_location, debug, debug_data_path, fuzzy_params=None, z_positions=None
+    focus_values, pixel_location, debug, debug_data_path, fuzzy_params=None, z_positions=None,
+    return_peak=False,
 ):
     """Máximo interpolado da curva de foco de um pixel (tese, seção Máximos Interpolados).
 
@@ -132,6 +166,7 @@ def compute_argmax_fuzzy_1d(
     fracionário (interpolação linear em Z_j); com passo uniforme o índice é idêntico
     ao do ajuste sobre j. Se None, ajusta sobre os índices j (comportamento antigo).
     A confiança |a2| / mu(Z*) fica nas unidades do domínio do ajuste.
+    return_peak: devolve também mu~ = mu(Z*) (0 sem pico), usado em c1.
     """
     if fuzzy_params is None:
         fuzzy_params = {}
@@ -140,7 +175,7 @@ def compute_argmax_fuzzy_1d(
     k_max = find_index_of_max_sum(focus_values)
 
     if focus_values[k_max] == 0:
-        return n / 2, 0
+        return (n / 2, 0, 0.0) if return_peak else (n / 2, 0)
 
     # Calcula o raio r da regressão
     r_max = fuzzy_params.get("r_max", 2)
@@ -197,7 +232,7 @@ def compute_argmax_fuzzy_1d(
             )
         except np.linalg.LinAlgError:
             # If all fits fail, fallback to returning the max index
-            return k_max, 0
+            return (k_max, 0, 0.0) if return_peak else (k_max, 0)
 
     polyfit_epsilon = fuzzy_params.get("polyfit_epsilon", 1.0e-9)
     # o limiar de degeneração vale em unidades de índice: A em Z vira A * passo^2
@@ -248,4 +283,6 @@ def compute_argmax_fuzzy_1d(
                 ]
             )
 
+    if return_peak:
+        return k_fuzzy, conf, float(max(fnoc, 0.0))
     return k_fuzzy, conf

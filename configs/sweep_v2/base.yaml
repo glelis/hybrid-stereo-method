@@ -28,12 +28,18 @@ multifocus:
       spatial_median_filter: true
       median_ksize: 5
       smooth_sigma: null
+      # 2026-11-28: chave nova; "gaussian" = comportamento com que o sweep v2 rodou
+      smooth_mode: gaussian
       zero_border: false
   optimization:
     r_max: 2
     polyfit_epsilon: 1.0e-09
     # 2026-11-27: chave nova; "index" = comportamento com que o sweep v2 rodou
     fit_domain: index
+  # 2026-11-28: chave nova; "sharpness" = comportamento com que o sweep v2 rodou
+  confidence:
+    method: sharpness
+    strength_epsilon: 0.25
   depth_refinement:
     enabled: false
     gaussian_size: 9

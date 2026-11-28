@@ -8,7 +8,7 @@ como registro histórico.
 
 | arquivo | papel |
 |---|---|
-| `base.yaml` | config congelada de onde todos os runs partem (`report_step: 0`); as chaves de 2026-11-27 (`refocus`, `confidence`, `fit_domain`, `light_intensities`) fixam o comportamento antigo |
+| `base.yaml` | config congelada de onde todos os runs partem (`report_step: 0`); as chaves de 2026-11-27 (`refocus`, `confidence`, `fit_domain`, `light_intensities`) e de 2026-11-28 (`multifocus.confidence`, `smooth_mode`) fixam o comportamento antigo |
 | `datasets.yaml` | `input`, `data_folder`, `pixel_size` calibrado e papel (dev/teste) de cada dataset |
 | `stages.py` | desenho de cada estágio (`STAGES`) e materialização dos YAMLs em `generated/` (gitignored) |
 | `run.py` | executa um estágio em paralelo; pula o que já tem `metrics.json`; `--prune` libera disco |
@@ -45,6 +45,8 @@ python configs/sweep_v2/summarize.py --stage A1 --datasets d1,d2 --promote --top
 | Vfinal | V | integration | candidatos V sem B com `hints_weight` 1,0 (reconfirmação) |
 | D | recomendada (fixa) | full | divergências tese × código: refoco comum, confiança pelo rotacional e ajuste em Z, isolados e juntos (`antigo` = regressão) |
 | Dhints | D (`novo`) | integration | `hints_weight` 0–5 com o código novo (curva do peso das âncoras do cap. 7) |
+| E | D (`novo`) + âncoras em d4 | full | W^em (`sharpness` × `sharpness_x_strength`) × suavização (`gaussian` × `weighted_gaussian`); `base` = regressão de D/novo |
+| Ehints | E | integration | ζ = `hints_weight` 0–5 para cada variante de E |
 
 Resultado e recomendação: `docs/relatorios/2026-11-22-sweep-v2.md`.
 

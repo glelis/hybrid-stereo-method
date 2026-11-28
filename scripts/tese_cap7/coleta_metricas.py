@@ -3,10 +3,13 @@
 Lê os metrics.json de data/results/sweep_v2 e grava um CSV consolidado
 (uma linha por dataset × configuração) em scripts/tese_cap7/saida/.
 
-Configurações (código de 2026-11-27: refoco comum, confiança resíduo × rotacional, ajuste em Z):
-  rec      laplaciano k9 + σ 3,5, solver original, hints 0,2 (Dhints uh1_hw0.2; regra do sweep aplicada ao Dhints)
-  ef_only  mesma config, integração sem âncoras (Dhints uh0_initzero)
-  hwX      curva do peso das âncoras (Dhints uh1_hwX)
+Configurações (código de 2026-11-28: refoco comum, W^ef resíduo × rotacional, ajuste em Z,
+W^em = agudeza × c1, suavização gaussiana):
+  rec      laplaciano k9 + σ 3,5, solver original, ζ 0,3 nos 4 conjuntos (Ehints hibrida_uh1_hw0.3)
+  ef_only  mesma config, integração sem âncoras (Ehints hibrida_uh0_initzero)
+  hwX      curva de ζ com W^em híbrido (Ehints hibrida_uh1_hwX)
+  <var>_hwX curvas de ζ das 4 variantes do estágio E (base, hibrida, ponderada, hibrida_ponderada)
+  dhints   escolha anterior: W^em antigo, ζ 0,2 (Dhints uh1_hw0.2; 0 em C4)
   antigo   recomendada com o código anterior (D antigo = números da 1ª versão do cap. 7)
   legacy13 config de 2026-07 (V legacy13, hints 0,1)
 
@@ -87,8 +90,9 @@ def main() -> None:
     linhas = []
     for ds in DATASETS:
         for stage, cfg, rot in [
-            ("Dhints", "uh1_hw0.2", "rec"),
-            ("Dhints", "uh0_initzero", "ef_only"),
+            ("Ehints", "hibrida_uh1_hw0.3", "rec"),
+            ("Ehints", "hibrida_uh0_initzero", "ef_only"),
+            ("Dhints", "uh0_initzero" if ds == "d4" else "uh1_hw0.2", "dhints"),
             ("V", "legacy13", "legacy13"),
             ("D", "antigo", "antigo"),
         ]:
@@ -96,15 +100,21 @@ def main() -> None:
             if r:
                 linhas.append(r)
         for hw in ("0.03", "0.1", "0.2", "0.3", "0.5", "1", "2", "5"):  # curva de ζ
-            r = linha("Dhints", ds, f"uh1_hw{hw}", f"hw{hw}")
+            r = linha("Ehints", ds, f"hibrida_uh1_hw{hw}", f"hw{hw}")
             if r:
                 linhas.append(r)
+        for var in ("base", "hibrida", "ponderada", "hibrida_ponderada"):  # estágio E
+            for hw in ("0", "0.03", "0.1", "0.2", "0.3", "0.5", "1", "2", "5"):
+                cfg = f"{var}_uh0_initzero" if hw == "0" else f"{var}_uh1_hw{hw}"
+                r = linha("Ehints", ds, cfg, f"{var}_hw{hw}")
+                if r:
+                    linhas.append(r)
     with open(SAIDA / "metricas_cap7.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(linhas[0]))
         w.writeheader()
         w.writerows(linhas)
     for r in linhas:
-        if r["config"] in ("rec", "ef_only", "legacy13", "antigo"):
+        if r["config"] in ("rec", "ef_only", "dhints", "legacy13", "antigo"):
             print(
                 f"{r['dataset']} {r['config']:9s} r_syn={r['r_syn']:.4f} r_em={r['r_em']:.4f} "
                 f"nrmse_syn={r['rmse_syn_gt']/r['gt_std']:.3f} nrmse_em={r['rmse_em_gt']/r['gt_std']:.3f} "

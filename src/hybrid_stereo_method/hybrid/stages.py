@@ -69,7 +69,12 @@ def run_integration_stage(output_path: str, parameters: dict) -> np.ndarray | No
 
     integration_output = os.path.join(output_path, "integration")
     hints_fni_path = None
-    hints_weight = integration_params.get("hints_weight", 0.1)
+    # zeta (tese, cap. 6): peso global das âncoras, w^Z = zeta * W^em por pixel (o canal 2
+    # do zMos_with_confidence é W^em). Equilibra escalas arbitrárias de W^em e W^ef; o
+    # ótimo depende da fórmula de W^em e precisa ser calibrado (sweep_v2, estágios *hints).
+    hints_weight = float(integration_params.get("hints_weight", 0.1))
+    if not np.isfinite(hints_weight) or hints_weight < 0:
+        raise ValueError(f"hybrid.integration.hints_weight (zeta) must be >= 0, got {hints_weight}")
     if integration_params.get("use_hints", False):
         hints_file = os.path.join(
             output_path, "multifocus_stereo", "average", "zMos_with_confidence.fni"
