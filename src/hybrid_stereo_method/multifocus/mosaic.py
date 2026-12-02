@@ -2,7 +2,7 @@ import logging
 
 import numpy as np
 
-from hybrid_stereo_method.multifocus.math_utils import linear_interpolation, quadratic_interpolation
+from hybrid_stereo_method.multifocus.math_utils import linear_interpolation, quadratic_interpolation_weights
 
 
 def mosaic(iSel, image_stack: np.array, zFoc: list, interpolation_type: str):
@@ -15,7 +15,8 @@ def mosaic(iSel, image_stack: np.array, zFoc: list, interpolation_type: str):
         zFoc (list): A list of focus distances corresponding to each frame in the image stack.
         interpolation_type (str): The type of interpolation to use. Options are:
             - 'crop': Uses the nearest frame without interpolation.
-            - 'quadratic_interpolation': Uses quadratic interpolation for smoother transitions.
+            - 'quadratic_interpolation': images by weighted quadratic interpolation (5 frames,
+              Hann weights), clamped to the range of the window samples; the depth stays linear, the exact inverse of the fuzzy index.
             - 'linear_interpolation': Uses linear interpolation for smoother transitions.
 
     Returns:
@@ -76,9 +77,14 @@ def mosaic(iSel, image_stack: np.array, zFoc: list, interpolation_type: str):
                     sMos[i, j, :] = image_stack[n_frames - 1, i, j, :]
 
                 else:
-                    zMos[i, j] = quadratic_interpolation(zFoc, k_fuzzy)
-                    for c in range(3):
-                        sMos[i, j, c] = quadratic_interpolation(image_stack[:, i, j, c], k_fuzzy)
+                    # Z continua linear: k_fuzzy vem de np.interp(Z*, zFoc, j), e a
+                    # interpolação linear devolve Z* exato mesmo com passo irregular.
+                    zMos[i, j] = linear_interpolation(zFoc, k_fuzzy)
+                    k0, coef = quadratic_interpolation_weights(n_frames, k_fuzzy)
+                    janela = image_stack[k0 : k0 + len(coef), i, j, :]
+                    # a parábola ajustada ultrapassa as amostras perto de bordas
+                    # nítidas (intensidades negativas); limita ao intervalo da janela
+                    sMos[i, j, :] = np.clip(coef @ janela, janela.min(axis=0), janela.max(axis=0))
 
             elif interpolation_type == "linear_interpolation":
                 k_fuzzy = iSel[i, j]

@@ -30,8 +30,11 @@ experiment:
 multifocus:
   parameters:
     # Method for interpolating focus values
-    # Options: 'linear_interpolation', 'quadratic_interpolation', 'crop'
-    interpolation: 'linear_interpolation'
+    # Options: 'linear_interpolation', 'quadratic_interpolation', 'crop'.
+    # Applies to the refocused images (sMos of the average and of each light); the
+    # depth zMos is always linear (exact inverse of the fuzzy index).
+    # 2026-12-02: quadratic (weighted fit over 5 frames, Hann weights).
+    interpolation: 'quadratic_interpolation'
     
     
     # Focal distances (Z coordinates) of each image in the stack.
@@ -64,8 +67,10 @@ multifocus:
       # Whether to smooth the focus measure result
       smooth: True
       
-      # Whether to apply spatial median filter (cv2.medianBlur) on the focus measure
-      spatial_median_filter: True
+      # Whether to apply spatial median filter (cv2.medianBlur) on the focus measure.
+      # 2026-12-02: off. With a wide gaussian the median is neutral on C1-C3
+      # (docs/relatorios/2026-12-02-ordem-filtros.md); only the gaussian is used.
+      spatial_median_filter: False
 
       # Aperture of the spatial median filter: 3 or 5 (cv2.medianBlur on
       # float32 only supports these). Default 5.
@@ -79,9 +84,10 @@ multifocus:
 
       # Smoothing strength: null = 3x3 binomial kernel (historical default);
       # a float = cv2.GaussianBlur with that sigma (e.g. 1.5).
-      # Sweep v2: 3.5 is the peak (0.75 < 1.5 < 2.5 < 3.5 > 5.0 on every center);
-      # multifocus r on d1 0.61 -> 0.93.
-      smooth_sigma: 3.5
+      # Sweep v2: 3.5 was the peak with zeta = 1 and the old W^em (multifocus r on d1
+      # 0.61 -> 0.93). 2026-12-02, final config (hybrid W^em, zeta 0.3, no median):
+      # 2.5 ties 3.5 on C1/C2 and is better on C3 (0.9727 vs 0.9702) and C4; 5.0 is worse.
+      smooth_sigma: 2.5
 
       # How smoothing is applied (thesis, cap. 4), with sigma = smooth_sigma:
       #   gaussian          : G_sigma on each frame (default)
@@ -184,8 +190,11 @@ hybrid:
   refocus: common
 
   integration:
-    # Integration method (starting point)
-    initial_method: "zero"
+    # Initial guess of Z^syn: "zero" or "hints" (Z^em). 2026-12-02: hints (thesis:
+    # Z^syn = Z^em). The C solver only uses it at the coarsest level of the
+    # multiscale pyramid (<= 4x4 heights); every finer level starts from the
+    # expanded coarser solution, so zero and hints gave identical metrics (sweep v2 C1).
+    initial_method: "hints"
     
     # Initial noise level
     initial_noise: 0.0
