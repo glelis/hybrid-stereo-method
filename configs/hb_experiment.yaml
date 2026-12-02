@@ -71,6 +71,12 @@ multifocus:
       # float32 only supports these). Default 5.
       median_ksize: 5
 
+      # Order of the two filters: smooth_median (gaussian, then median; default) or
+      # median_smooth (median removes isolated spikes before the gaussian spreads them).
+      # 2026-12-02 (docs/relatorios/2026-12-02-ordem-filtros.md): order and median are a
+      # tie on C1-C3 with sigma 3.5 (|dr| <= 0.0013); the gaussian alone gives the same r.
+      filter_order: smooth_median
+
       # Smoothing strength: null = 3x3 binomial kernel (historical default);
       # a float = cv2.GaussianBlur with that sigma (e.g. 1.5).
       # Sweep v2: 3.5 is the peak (0.75 < 1.5 < 2.5 < 3.5 > 5.0 on every center);

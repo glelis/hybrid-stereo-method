@@ -132,6 +132,7 @@ def main(parameters):
         preprocess_params["zero_border"],
         median_ksize=int(preprocess_params.get("median_ksize", 5)),
         smooth_sigma=preprocess_params.get("smooth_sigma"),
+        filter_order=preprocess_params.get("filter_order", "smooth_median"),
     )
 
     # Cotas Z_j dos planos de foco (resolvidas antes do ajuste: a parábola usa Z_j)

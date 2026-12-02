@@ -22,11 +22,16 @@ def focus_indicator(
     mask_img=None,
     median_ksize=5,
     smooth_sigma=None,
+    filter_order="smooth_median",
 ) -> np.ndarray:
     """median_ksize: abertura do medianBlur (3 ou 5; float32 só aceita esses).
-    smooth_sigma: None = kernel binomial 3x3; float = GaussianBlur com esse sigma."""
+    smooth_sigma: None = kernel binomial 3x3; float = GaussianBlur com esse sigma.
+    filter_order: "smooth_median" (gaussiana e depois mediana; ordem histórica) ou
+    "median_smooth" (mediana remove os picos isolados antes de a gaussiana espalhá-los)."""
     if median_ksize not in (3, 5):
         raise ValueError(f"median_ksize must be 3 or 5 (cv2.medianBlur on float32), got {median_ksize!r}")
+    if filter_order not in FILTER_ORDERS:
+        raise ValueError(f"filter_order must be one of {FILTER_ORDERS}, got {filter_order!r}")
     logging.debug(
         f"Calculating focus indicator ({focus_indicator_type}) shape: {image_stack.shape}, min_all: {np.min(image_stack)}, max_all: {np.max(image_stack)}"
     )
@@ -53,6 +58,8 @@ def focus_indicator(
         if square:
             # Square the reconstructed image (enhances differences)
             focus_indicator = focus_indicator**2
+        if spatial_median_filter and filter_order == "median_smooth":
+            focus_indicator = cv2.medianBlur(np.float32(focus_indicator), median_ksize)
         if smooth:
             # Apply smoothing kernel
             if smooth_sigma is None:
@@ -69,7 +76,7 @@ def focus_indicator(
             focus_indicator = zero_borders(focus_indicator, 40)
 
 
-        if spatial_median_filter:
+        if spatial_median_filter and filter_order == "smooth_median":
             # apply spatial median filter using cv2
             focus_indicator = np.float32(focus_indicator)
             # median blur requires a bit specific formats or we can use generic scipy median filter
@@ -120,6 +127,7 @@ def focus_indicator(
 
 
 SMOOTH_MODES = ("gaussian", "weighted_gaussian")
+FILTER_ORDERS = ("smooth_median", "median_smooth")
 
 
 def weighted_gaussian_smooth(stack: np.ndarray, weights: np.ndarray, sigma: float) -> np.ndarray:
