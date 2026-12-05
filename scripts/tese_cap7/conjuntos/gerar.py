@@ -43,7 +43,7 @@ def comando(c: Conjunto, luz: int, pasta: Path, uniform_gloss: bool = True,
     cmd = [
         str(BIN), "-imageSize", str(w), str(h), "-sceneType", c.cena,
         "-sceneSize", "0", str(w), "0", str(h), f"{z0:g}", f"{z1:g}",
-        "-pixSampling", str(2), "-dirSampling", str(7),
+        "-pixSampling", str(c.hs), "-dirSampling", str(c.kr),
         "-focusHeight", f"{zf0:.4f}", "to", f"{zf1:.4f}", "step", f"{passo:.4f}",
         "-dephOfFocus", f"{df:g}",
         "-patternFile", str(arquivo_textura(c.contraste)),

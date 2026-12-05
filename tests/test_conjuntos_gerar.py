@@ -13,7 +13,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "scripts/tese_cap7/conjuntos"))
 
 import gerar  # noqa: E402
-from catalogo import Conjunto, unicos  # noqa: E402
+from dataclasses import replace
+
+from catalogo import BASE, Conjunto, unicos  # noqa: E402
 
 LUZES = RAIZ / "data/raw/datasets/hybrid/stQ-melon14-amb0.00-glo0.00-0512x0384-hs01-kr07/lights.npy"
 
@@ -34,6 +36,11 @@ def test_comando_base(tmp_path):
     assert "-uniformGloss" in cmd and "-seed" not in cmd
     luz = [float(x) for x in _arg(cmd, "-lightDir", 3)]
     assert luz == pytest.approx(np.load(LUZES)[3], abs=1e-5)
+
+
+def test_comando_usa_hs_kr_do_conjunto(tmp_path):
+    s = " ".join(gerar.comando(replace(BASE, hs=1, kr=10), 0, tmp_path))
+    assert "-pixSampling 1" in s and "-dirSampling 10" in s
 
 
 def test_comando_replica_tem_seed(tmp_path):
