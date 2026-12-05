@@ -40,10 +40,8 @@ def run_dir(stage: str, ds: str, cfg: str) -> Path | None:
     return Path(hits[-1]).parent.parent if hits else None
 
 
-def linha(stage: str, ds: str, cfg: str, rotulo: str) -> dict | None:
-    rd = run_dir(stage, ds, cfg)
-    if rd is None:
-        return None
+def metricas_run(rd: Path) -> dict:
+    """Métricas de um run (evaluation/metrics.json), sem dataset/config/run."""
     m = json.loads((rd / "evaluation" / "metrics.json").read_text())
     h = m["integration_height_object"]
     mf = m["multifocus_depth_object"]
@@ -52,9 +50,6 @@ def linha(stage: str, ds: str, cfg: str, rotulo: str) -> dict | None:
     win = nr[nr["winning_orientation"]]
     mo = m["mosaics"]
     return {
-        "dataset": ds,
-        "config": rotulo,
-        "run": str(rd.relative_to(RAIZ)),
         # altura final
         "r_syn": h["pearson_r"],
         "rmse_syn_gt": h["rmse_affine"],
@@ -83,6 +78,13 @@ def linha(stage: str, ds: str, cfg: str, rotulo: str) -> dict | None:
         # ganho
         "ganho_rmse": m["hybrid_gain_object"]["gain"],
     }
+
+
+def linha(stage: str, ds: str, cfg: str, rotulo: str) -> dict | None:
+    rd = run_dir(stage, ds, cfg)
+    if rd is None:
+        return None
+    return {"dataset": ds, "config": rotulo, "run": str(rd.relative_to(RAIZ))} | metricas_run(rd)
 
 
 def main() -> None:
