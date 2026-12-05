@@ -52,7 +52,11 @@ def params(nome: str, ent: dict) -> dict:
     pa["input"], pa["data_folder"] = ent["input"], ent["data_folder"]
     pa["output"] = str(pasta(nome, "final"))
     ig = p["hybrid"]["integration"]
-    ig["pixel_size"], ig["sy"] = ent["pixel_size"], ent["sy"]
+    ig["pixel_size"] = ent["pixel_size"]
+    # o sinal de sy é lido de slopes_scale[1] (hybrid/main.py); [0] fica como no template
+    ig["slopes_scale"] = [ig["slopes_scale"][0], float(ent["sy"])]
+    # z_foc do d1 divergiria das pastas zf* dos outros conjuntos: deduzir do dataset
+    p["multifocus"]["parameters"]["z_foc"] = "auto"
     assert ig["hints_weight"] == ZETA, ig["hints_weight"]
     return p
 

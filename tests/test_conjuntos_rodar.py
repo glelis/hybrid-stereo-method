@@ -31,11 +31,15 @@ def test_params_sobrescreve_so_o_necessario():
     t = rodar.template()
     p = rodar.params("x/y", ENT)
     assert _dif(t, p) <= {"experiment.paths.input", "experiment.paths.data_folder",
-                          "experiment.paths.output", "hybrid.integration.pixel_size", "hybrid.integration.sy"}
+                          "experiment.paths.output", "hybrid.integration.pixel_size", "hybrid.integration.slopes_scale",
+                          "multifocus.parameters.z_foc"}
     assert p["experiment"]["paths"]["input"] == ENT["input"]
     assert p["experiment"]["paths"]["data_folder"] == "abc"
     assert p["hybrid"]["integration"]["pixel_size"] == 1.23
-    assert p["hybrid"]["integration"]["sy"] == -1
+    assert "sy" not in p["hybrid"]["integration"]
+    assert p["hybrid"]["integration"]["slopes_scale"] == [t["hybrid"]["integration"]["slopes_scale"][0], -1.0]
+    assert p["multifocus"]["parameters"]["z_foc"] == "auto"
+    assert rodar.params("x", {**ENT, "sy": 1})["hybrid"]["integration"]["slopes_scale"][1] == 1.0
     assert p["hybrid"]["integration"]["hints_weight"] == 0.3
     assert "rerun" not in p
     assert p["experiment"]["paths"]["output"] == str(rodar.RES / "x/y" / "final")
