@@ -7,8 +7,8 @@ Nota: os níveis de foco passaram de 6·12·24 para 9·12·24. O renderizador ex
 | | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
 |---|---|---|---|---|---|---|
 | d1 (F final) | 0.9842 | 1695.1105 | 0.8758 | 4623.6334 | 0.2977 | 2.7276 |
-| regenerado | 0.8825 | 4909.8089 | 0.8948 | 4661.2896 | 0.7444 | 0.9494 |
-| dif. relativa | 10.33 % | 189.65 % | 2.17 % | 0.81 % | 150.01 % | 65.19 % |
+| regenerado | 0.8828 | 4905.3582 | 0.8904 | 4753.7633 | 0.7450 | 0.9691 |
+| dif. relativa | 10.31 % | 189.38 % | 1.66 % | 2.81 % | 150.21 % | 64.47 % |
 
 Veredito (tolerância 2 %): REPROVADO. Primeira suspeita: a textura melon14 reconstruída (texturas.py) difere da original.
 
@@ -21,15 +21,15 @@ Veredito (tolerância 2 %): REPROVADO. Primeira suspeita: a textura melon14 reco
 | hs02-kr10 | n/d | n/d | n/d | n/d | n/d | n/d | n/d |
 
 
-## Estado: PARADO na verificação (Etapa 0, passo 1)
+## Estado: PARADO na verificação (Etapa 0, passo 1), segunda tentativa
 
-A regeneração reprovou e a seção 2 (amostragem) não foi executada. Observações:
+Com `gerar.comando` já usando hs e kr (hs01-kr07 de fato), a regeneração continua reprovada; a amostragem não foi executada.
+Tempo de geração do hs01-kr07 sem uniformGloss (12 luzes em paralelo): 371 s.
 
-- `gerar.comando` fixa `-pixSampling 2 -dirSampling 7` (linha 46, e o teste `test_conjuntos_gerar` confere esse texto), ignorando
-  `Conjunto.hs` e `Conjunto.kr`. Portanto a "regeneração hs01-kr07" foi renderizada com hs=2, kr=7, e a verificação NÃO compara
-  como deveria; o mesmo defeito invalidaria o teste de amostragem (os três conjuntos sairiam com hs=2, kr=7 e só o nome mudaria).
-  É a primeira coisa a corrigir antes de repetir o passo 1.
-- Segunda suspeita: a textura melon14 reconstruída (texturas.py) difere da original. As métricas do EM isolado (r_em, rmse_em_gt)
-  batem com o d1 (2,2 % e 0,8 %), então a seleção de foco e a geometria estão coerentes; divergem a integração final e as normais
-  fotométricas (ângulo médio 0,30° contra 0,74°), que dependem do sombreamento.
-- Tempo de geração (hs efetivo 2, kr 7, sem uniformGloss, 12 luzes em paralelo, máquina carregada): 1207 s.
+Diagnóstico (luz L000, comparação direta com o dataset d1 original):
+- `sharp/hAvg.png` e `sharp/sNrm.png` são idênticos bit a bit: geometria, normais e luzes estão corretos.
+- `sharp/sVal.png` difere: erro absoluto médio 2,8 níveis, desvio da diferença 4,2 contra desvio da imagem 51 (correlação 0,9967,
+  inclinação 0,974). A diferença está só no albedo/textura: a melon14 reconstruída (texturas.py) não é idêntica à original.
+- Efeito nas métricas: o EM isolado (focos) tolera (r_em 1,7 %, rmse_em_gt 2,8 %), mas a integração com âncoras e as normais
+  fotométricas, sensíveis ao albedo, divergem muito (ângulo médio 0,30° contra 0,75°).
+Próximo passo possível: obter a textura melon14 original (ou recuperá-la do sVal/pixel-data do d1) em vez de reconstruí-la.
