@@ -76,6 +76,18 @@ def test_arquivo_textura_round_trip_16_bits(melon, tmp_path):
     assert np.abs(lido / 65535.0 - melon).max() <= 1 / 65535 + 1e-12
 
 
+def test_png_tem_gama_linear(tmp_path):
+    caminho = texturas.arquivo_textura(0.25, pasta=tmp_path)
+    assert Image.open(caminho).info.get("gamma") == 1.0
+
+
+def test_regrava_png_existente_sem_gama(tmp_path):
+    caminho = tmp_path / "melon14-c0.75.png"
+    Image.fromarray(np.zeros((8, 8), np.uint16)).save(caminho)  # sem gAMA
+    assert texturas.arquivo_textura(0.75, pasta=tmp_path) == caminho
+    assert Image.open(caminho).info.get("gamma") == 1.0
+
+
 def test_arquivo_textura_nao_regrava_existente(tmp_path):
     caminho = texturas.arquivo_textura(0.5, pasta=tmp_path)
     antes = caminho.stat().st_mtime_ns
