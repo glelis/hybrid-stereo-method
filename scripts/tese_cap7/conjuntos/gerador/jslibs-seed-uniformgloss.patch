@@ -1,0 +1,61 @@
+diff --git a/libmultifok/tests/0100_scene_make_frame/test_mfok_scene_make_frame.c b/libmultifok/tests/0100_scene_make_frame/test_mfok_scene_make_frame.c
+index 51fa691..00345be 100644
+--- a/libmultifok/tests/0100_scene_make_frame/test_mfok_scene_make_frame.c
++++ b/libmultifok/tests/0100_scene_make_frame/test_mfok_scene_make_frame.c
+@@ -58,8 +58,12 @@
+   "\n" \
+   PROG_OUTPUT_INFO
+ 
++static bool_t mfmi_uniformGloss = FALSE; /* Se TRUE, {patternGlo} vale 1 em todo ponto. */
++
+ typedef struct mfmi_options_t 
+-  { int32_t imageSize_X;       /* Image width. */
++  { int64_t seed;              /* Semente das cenas, ou {-1} para a padrao. */
++    bool_t uniformGloss;       /* Se TRUE, o brilho e uniforme (padrao 1). */
++    int32_t imageSize_X;       /* Image width. */
+     int32_t imageSize_Y;       /* Image height (not including the grayscale chart). */
+     char *sceneType;           /* Type of scene. See below. */
+     uint32_t pixSampling;      /* Number of sampling points per axis and pixel. */
+@@ -401,6 +405,9 @@ int32_t main (int32_t argc, char **argv)
+     uint32_t seed = 461517;
+     srand(seed); srandom(seed);
+     mfmi_options_t *o = mfmi_parse_options(argc, argv);
++    if (o->seed >= 0)
++      { seed = (uint32_t)o->seed; srand(seed); srandom(seed); }
++    mfmi_uniformGloss = o->uniformGloss;
+     
+     int32_t NX = o->imageSize_X;
+     int32_t NY = o->imageSize_Y;
+@@ -426,7 +433,7 @@ int32_t main (int32_t argc, char **argv)
+     mfmi_select_debug_pixels(NX, NY, scene, NQ_max, &NQ, &iDeb);
+     
+     /* Re-iitialize the random generator: */
+-    seed = 463417;
++    seed = (o->seed >= 0 ? (uint32_t)(o->seed + 1902) : 463417);
+     srand(seed); srandom(seed);
+     
+     frgb_t lightColor = (frgb_t){{ 0.900f, 0.850f, 0.800f }}; /* Color of point source. */
+@@ -761,7 +768,9 @@ multifok_stack_t *mfmi_make_and_write_stack
+     return stack;
+ 
+     double patternGlo(r3_t *q)
+-      { return eval_pattern(q, pimg); }
++      { if (mfmi_uniformGloss) { return 1.0; }
++        return eval_pattern(q, pimg);
++      }
+       
+     double patternLam(r3_t *q)
+       { return eval_pattern(q, pimg); }
+@@ -1126,6 +1135,12 @@ mfmi_options_t *mfmi_parse_options(int32_t argc, char **argv)
+     
+     mfmi_options_t *o = notnull(malloc(sizeof(mfmi_options_t)), "no mem");
+ 
++    if (argparser_keyword_present(pp, "-seed"))
++      { o->seed = argparser_get_next_int(pp, 0, 1000000000); }
++    else
++      { o->seed = -1; }
++    o->uniformGloss = argparser_keyword_present(pp, "-uniformGloss");
++
+     argparser_get_keyword(pp, "-imageSize");
+     o->imageSize_X = (int32_t)argparser_get_next_int(pp, 30, 4096);
+     o->imageSize_Y = (int32_t)argparser_get_next_int(pp, 30, 4096);
