@@ -107,11 +107,7 @@ def test_numero_de_quadros_por_geometria(tmp_path):
     vistos = {}
     for c in unicos():
         vistos.setdefault((c.z_faixa(), c.n_focos), c)
-    invalidos = []
     for i, ((faixa, n), c) in enumerate(vistos.items()):
-        if c.focos()[0] < 0:  # o renderizador recusa plano de foco com Z < 0
-            invalidos.append((c.cena, n, c.focos()[0]))
-            continue
         c = Conjunto(cena=c.cena, n_focos=n, hs=0, kr=1)  # hs/kr não afetam a renderização
         pasta = tmp_path / str(i)
         cmd = gerar.comando(c, 0, pasta)  # sceneSize real 512x384
@@ -120,5 +116,3 @@ def test_numero_de_quadros_por_geometria(tmp_path):
         r = subprocess.run(cmd, capture_output=True, text=True)
         assert r.returncode == 0, (faixa, n, r.stderr[-400:])
         assert len(list(pasta.glob("zf*"))) == n, (faixa, n)
-    if invalidos:
-        pytest.xfail(f"geometrias com zf_min < 0 (recusadas pelo renderizador): {invalidos}")

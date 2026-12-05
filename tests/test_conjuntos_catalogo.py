@@ -69,3 +69,8 @@ def test_nome_estavel():
 
 def test_amostragem_etapa0():
     assert [(c.hs, c.kr) for c in catalogo.amostragem_etapa0()] == [(1, 7), (2, 7), (2, 10)]
+
+
+def test_focos_nao_negativos():
+    for c in catalogo.unicos():
+        assert c.focos()[0] >= 0, c.nome()

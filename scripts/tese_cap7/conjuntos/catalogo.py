@@ -22,7 +22,8 @@ _EXTENSAO = {
 NIVEIS_CONTRASTE = (0.0, 0.25, 0.5, 1.0)
 NIVEIS_GLOSS = (0.0, 0.25, 0.5, 0.9)
 NIVEIS_AMBIENTE = (0.0, 0.1, 0.25)
-NIVEIS_FOCOS = (6, 12, 24)
+# 9 e não 6: com N=6 em Q o zf_min seria < 0 (renderizador exige Z >= 0, multifok_scene_raytrace.c:61)
+NIVEIS_FOCOS = (9, 12, 24)
 CENAS = ("D", "B", "C", "P", "R", "F", "T")
 SEEDS = (None,) + tuple(range(1, 10))
 
