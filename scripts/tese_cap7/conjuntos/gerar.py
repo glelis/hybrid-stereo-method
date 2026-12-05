@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -57,11 +58,16 @@ def comando(c: Conjunto, luz: int, pasta: Path, uniform_gloss: bool = True,
     return cmd
 
 
+def _nao_vazio(f: Path) -> bool:
+    return f.is_file() and f.stat().st_size > 0
+
+
 def _luz_ok(pasta_luz: Path, n_focos: int) -> bool:
+    """Pasta de luz completa: n_focos quadros com sVal.png e sharp/{hAvg,sNrm,sVal}.png não vazios."""
     quadros = [d for d in pasta_luz.glob("zf*") if d.is_dir()]
     return (len(quadros) == n_focos
-            and all((d / "sVal.png").exists() for d in quadros)
-            and (pasta_luz / "sharp" / "hAvg.png").exists())
+            and all(_nao_vazio(d / "sVal.png") for d in quadros)
+            and all(_nao_vazio(pasta_luz / "sharp" / f"{n}.png") for n in ("hAvg", "sNrm", "sVal")))
 
 
 def completo(pasta: Path, c: Conjunto) -> bool:
@@ -73,15 +79,21 @@ def completo(pasta: Path, c: Conjunto) -> bool:
 
 def renderiza_luz(c: Conjunto, luz: int, pasta_luz: Path, uniform_gloss: bool,
                   tamanho: tuple[int, int]) -> int:
-    """Renderiza uma luz em `pasta_luz` (apagando restos de uma tentativa anterior)."""
-    if pasta_luz.exists():
-        shutil.rmtree(pasta_luz)
-    r = subprocess.run(comando(c, luz, pasta_luz, uniform_gloss, tamanho),
+    """Renderiza em `L###.tmp` e só renomeia para `L###` quando completo.
+
+    Assim a existência de `L###` já indica luz completa, mesmo após SIGKILL/OOM.
+    """
+    tmp = pasta_luz.with_name(pasta_luz.name + ".tmp")
+    for velho in (tmp, pasta_luz):
+        if velho.exists():
+            shutil.rmtree(velho)
+    r = subprocess.run(comando(c, luz, tmp, uniform_gloss, tamanho),
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"{c.nome()} L{luz:03d}: {r.stderr[-500:]}")
-    if not _luz_ok(pasta_luz, c.n_focos):
-        raise RuntimeError(f"{c.nome()} L{luz:03d}: número de quadros diferente de {c.n_focos}")
+    if not _luz_ok(tmp, c.n_focos):
+        raise RuntimeError(f"{c.nome()} L{luz:03d}: saída incompleta ou número de quadros diferente de {c.n_focos}")
+    os.rename(tmp, pasta_luz)
     return luz
 
 

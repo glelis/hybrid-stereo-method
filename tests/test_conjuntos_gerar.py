@@ -48,7 +48,8 @@ def _monta(pasta, c, luzes=12):
             d.mkdir(parents=True)
             (d / "sVal.png").write_bytes(b"x")
         (pasta / f"L{j:03d}" / "sharp").mkdir()
-        (pasta / f"L{j:03d}" / "sharp" / "hAvg.png").write_bytes(b"x")
+        for n in ("hAvg", "sNrm", "sVal"):
+            (pasta / f"L{j:03d}" / "sharp" / f"{n}.png").write_bytes(b"x")
     np.save(pasta / "lights.npy", np.load(LUZES))
     (pasta / "lights.npy").exists()
 
@@ -58,6 +59,20 @@ def test_completo_detecta_parcial(tmp_path):
     _monta(tmp_path, c)
     assert gerar.completo(tmp_path, c)
     (tmp_path / "L005" / "zf001.0000-df051.2000" / "sVal.png").unlink()
+    assert not gerar.completo(tmp_path, c)
+
+
+def test_tmp_nao_conta_como_luz(tmp_path):
+    c = Conjunto(n_focos=4)
+    _monta(tmp_path, c)
+    (tmp_path / "L005").rename(tmp_path / "L005.tmp")
+    assert not gerar.completo(tmp_path, c)
+
+
+def test_png_vazio_nao_conta(tmp_path):
+    c = Conjunto(n_focos=4)
+    _monta(tmp_path, c)
+    (tmp_path / "L003" / "zf002.0000-df051.2000" / "sVal.png").write_bytes(b"")
     assert not gerar.completo(tmp_path, c)
 
 
