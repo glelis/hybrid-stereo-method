@@ -76,6 +76,11 @@ def executar(j: int) -> None:
     if run_final(nv) is None:  # só o final é necessário na verificação
         (cfg, modo, p), = specs(nv)[:1]
         print(rodar_executar(nv, cfg, modo, p, 4), flush=True)
+    mv = _met(run_final(nv))
+    d1 = CM.metricas_run(CM.run_dir("F", "d1", "hibrida_uh1_hw0.3"))
+    if mv is None or max(_rel(mv[k], d1[k]) for k in METRICAS) > TOL:
+        print("verificação d1 REPROVADA: parando antes da amostragem", flush=True)
+        return
     nomes = []
     for c in amostragem_etapa0():
         _gera(c, c.nome(), DEST, j, uniform_gloss=True)
