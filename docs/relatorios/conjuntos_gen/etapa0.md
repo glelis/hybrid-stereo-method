@@ -39,4 +39,6 @@ Diferença relativa hs01-kr07 em relação a hs02-kr07 (efeito do ruído de amos
 
 ## 3. Recomendação
 
-hs02-kr07 difere pouco de hs02-kr10 (máx. 1.33 %, tolerância 2 %); hs01-kr07 difere até 3.43 % de hs02-kr10. Recomendo **hs02-kr07**. Aguardando confirmação do usuário (HS, KR em catalogo.py).
+hs02-kr07 difere pouco de hs02-kr10 (máx. 1.33 %, tolerância 2 %); hs01-kr07 difere até 3.43 % de hs02-kr10. Recomendo **hs02-kr07**. 
+
+**Decisão do usuário (2026-12-06): hs02-kr07, 512×384.** HS, KR = 2, 7 já é o valor em catalogo.py; sem mudança de código.

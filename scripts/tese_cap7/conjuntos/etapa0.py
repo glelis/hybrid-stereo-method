@@ -154,7 +154,8 @@ def relatorio(aceita: bool = False) -> str:
         L += ["## 3. Recomendação", "",
               f"hs02-kr07 difere {'pouco' if pouco else 'muito'} de hs02-kr10 (máx. {100 * max(d_bc):.2f} %, "
               f"tolerância {100 * TOL:.0f} %); hs01-kr07 difere até {100 * max(d_ab):.2f} % de hs02-kr10. "
-              f"Recomendo **{rec}**. Aguardando confirmação do usuário (HS, KR em catalogo.py)."]
+              f"Recomendo **{rec}**. "]
+        L += ["", "**Decisão do usuário (2026-12-06): hs02-kr07, 512×384.** HS, KR = 2, 7 já é o valor em catalogo.py; sem mudança de código."]
     return "\n".join(L) + "\n"
 
 
