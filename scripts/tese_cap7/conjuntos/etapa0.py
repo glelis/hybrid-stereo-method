@@ -120,7 +120,7 @@ def relatorio(aceita: bool = False) -> str:
         dif = [_rel(mv[k], d1[k]) for k in METRICAS]
         L += ["| dif. relativa | " + " | ".join(f"{100 * x:.2f} %" for x in dif) + " |", ""]
         L += [f"Veredito (tolerância {100 * TOL:.0f} %): " + ("APROVADO." if max(dif) <= TOL else
-              "REPROVADO. Primeira suspeita: a textura melon14 reconstruída (texturas.py) difere da original.")]
+              "REPROVADO. A textura melon14 reconstruída, a ordem, a quantização e o gAMA foram testados e não explicam a diferença (ver decisão abaixo).")]
     else:
         L += ["", "Run regenerado ausente."]
     if aceita:

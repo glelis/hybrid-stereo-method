@@ -10,26 +10,33 @@ Nota: os níveis de foco passaram de 6·12·24 para 9·12·24. O renderizador ex
 | regenerado | 0.8828 | 4905.3582 | 0.8904 | 4753.7633 | 0.7450 | 0.9691 |
 | dif. relativa | 10.31 % | 189.38 % | 1.66 % | 2.81 % | 150.21 % | 64.47 % |
 
-Veredito (tolerância 2 %): REPROVADO. Primeira suspeita: a textura melon14 reconstruída (texturas.py) difere da original.
+Veredito (tolerância 2 %): REPROVADO. A textura melon14 reconstruída, a ordem, a quantização e o gAMA foram testados e não explicam a diferença (ver decisão abaixo).
+
+### Decisão (usuário, 2026-12-06)
+
+A reprovação foi aceita. O d1 não é reprodutível bit a bit com JSLIBS@9667161: sharp/hAvg e sharp/sNrm são idênticos, mas sharp/sVal difere em cerca de 2,5 % (correlação 0,9967) e a versão ou o comando originais são desconhecidos. O novo gerador (JSLIBS@9667161 + patch) passa a ser a referência dos conjuntos sintéticos; o d1 permanece no capítulo como conjunto externo. Diferenças pequenas na imagem produzem diferenças grandes nas métricas (normais 0,30° contra 0,75°, rmse_syn ×2,9), e a baseline do pipeline foi confirmada: o d1 original reproduz o F final com 0,00 %.
 
 ## 2. Amostragem (uniformGloss)
 
 | conjunto | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse | geração (s) |
 |---|---|---|---|---|---|---|---|
-| hs01-kr07 | n/d | n/d | n/d | n/d | n/d | n/d | n/d |
-| hs02-kr07 | n/d | n/d | n/d | n/d | n/d | n/d | n/d |
-| hs02-kr10 | n/d | n/d | n/d | n/d | n/d | n/d | n/d |
+| hs01-kr07 | 0.8828 | 4905.3582 | 0.8904 | 4753.7633 | 0.7450 | 0.9691 | 334.0 |
+| hs02-kr07 | 0.8825 | 4909.8089 | 0.8948 | 4661.2896 | 0.7444 | 0.9494 | 888.9 |
+| hs02-kr10 | 0.8819 | 4922.7454 | 0.8971 | 4612.2112 | 0.7462 | 0.9369 | 1244.7 |
 
+Diferença relativa em relação a hs02-kr10:
 
-## Estado: PARADO na verificação (Etapa 0, passo 1), segunda tentativa
+| | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
+|---|---|---|---|---|---|---|
+| hs01-kr07 | 0.10 % | 0.35 % | 0.76 % | 3.07 % | 0.16 % | 3.43 % |
+| hs02-kr07 | 0.07 % | 0.26 % | 0.26 % | 1.06 % | 0.24 % | 1.33 % |
 
-Com `gerar.comando` já usando hs e kr (hs01-kr07 de fato), a regeneração continua reprovada; a amostragem não foi executada.
-Tempo de geração do hs01-kr07 sem uniformGloss (12 luzes em paralelo): 371 s.
+Diferença relativa hs01-kr07 em relação a hs02-kr07 (efeito do ruído de amostragem):
 
-Diagnóstico (luz L000, comparação direta com o dataset d1 original):
-- `sharp/hAvg.png` e `sharp/sNrm.png` são idênticos bit a bit: geometria, normais e luzes estão corretos.
-- `sharp/sVal.png` difere: erro absoluto médio 2,8 níveis, desvio da diferença 4,2 contra desvio da imagem 51 (correlação 0,9967,
-  inclinação 0,974). A diferença está só no albedo/textura: a melon14 reconstruída (texturas.py) não é idêntica à original.
-- Efeito nas métricas: o EM isolado (focos) tolera (r_em 1,7 %, rmse_em_gt 2,8 %), mas a integração com âncoras e as normais
-  fotométricas, sensíveis ao albedo, divergem muito (ângulo médio 0,30° contra 0,75°).
-Próximo passo possível: obter a textura melon14 original (ou recuperá-la do sVal/pixel-data do d1) em vez de reconstruí-la.
+| | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
+|---|---|---|---|---|---|---|
+| hs01 vs hs02 (kr07) | 0.03 % | 0.09 % | 0.50 % | 1.98 % | 0.08 % | 2.08 % |
+
+## 3. Recomendação
+
+hs02-kr07 difere pouco de hs02-kr10 (máx. 1.33 %, tolerância 2 %); hs01-kr07 difere até 3.43 % de hs02-kr10. Recomendo **hs02-kr07**. Aguardando confirmação do usuário (HS, KR em catalogo.py).
