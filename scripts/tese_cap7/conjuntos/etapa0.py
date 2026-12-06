@@ -68,7 +68,7 @@ def run_final(nome: str) -> Path | None:
     return AB.ultimo(pst)
 
 
-def executar(j: int) -> None:
+def executar(j: int, aceitar_verif: bool = False) -> None:
     cv = dataclasses.replace(BASE, hs=1, kr=7)
     nv = f"{VERIF}/{cv.nome()}"
     _gera(cv, nv, DEST / VERIF, j, uniform_gloss=False)
@@ -79,8 +79,11 @@ def executar(j: int) -> None:
     mv = _met(run_final(nv))
     d1 = CM.metricas_run(CM.run_dir("F", "d1", "hibrida_uh1_hw0.3"))
     if mv is None or max(_rel(mv[k], d1[k]) for k in METRICAS) > TOL:
-        print("verificação d1 REPROVADA: parando antes da amostragem", flush=True)
-        return
+        if not aceitar_verif:
+            print("verificação d1 REPROVADA: parando antes da amostragem "
+                  "(use --aceitar-verif-d1 para seguir com o gerador atual como referência)", flush=True)
+            return
+        print("verificação d1 reprovada, mas aceita (--aceitar-verif-d1): seguindo", flush=True)
     nomes = []
     for c in amostragem_etapa0():
         _gera(c, c.nome(), DEST, j, uniform_gloss=True)
@@ -101,7 +104,7 @@ def _fmt(m: dict | None) -> list[str]:
     return [f"{m[k]:.4f}" if m else "n/d" for k in METRICAS]
 
 
-def relatorio() -> str:
+def relatorio(aceita: bool = False) -> str:
     d1 = CM.metricas_run(CM.run_dir("F", "d1", "hibrida_uh1_hw0.3"))
     nv = f"{VERIF}/{dataclasses.replace(BASE, hs=1, kr=7).nome()}"
     mv = _met(run_final(nv))
@@ -120,6 +123,13 @@ def relatorio() -> str:
               "REPROVADO. Primeira suspeita: a textura melon14 reconstruída (texturas.py) difere da original.")]
     else:
         L += ["", "Run regenerado ausente."]
+    if aceita:
+        L += ["", "### Decisão (usuário, 2026-12-06)", "",
+              "A reprovação foi aceita. O d1 não é reprodutível bit a bit com JSLIBS@9667161: sharp/hAvg e sharp/sNrm são idênticos, "
+              "mas sharp/sVal difere em cerca de 2,5 % (correlação 0,9967) e a versão ou o comando originais são desconhecidos. "
+              "O novo gerador (JSLIBS@9667161 + patch) passa a ser a referência dos conjuntos sintéticos; o d1 permanece no capítulo "
+              "como conjunto externo. Diferenças pequenas na imagem produzem diferenças grandes nas métricas "
+              "(normais 0,30° contra 0,75°, rmse_syn ×2,9), e a baseline do pipeline foi confirmada: o d1 original reproduz o F final com 0,00 %."]
     L += ["", "## 2. Amostragem (uniformGloss)", "",
           "| conjunto | " + " | ".join(METRICAS) + " | geração (s) |", "|---|" + "---|" * (len(METRICAS) + 1)]
     ms = {}
@@ -135,6 +145,10 @@ def relatorio() -> str:
               "| | " + " | ".join(METRICAS) + " |", "|---|" + "---|" * len(METRICAS),
               "| hs01-kr07 | " + " | ".join(f"{100 * x:.2f} %" for x in d_ab) + " |",
               "| hs02-kr07 | " + " | ".join(f"{100 * x:.2f} %" for x in d_bc) + " |", ""]
+        d_ah = [_rel(a[k], b[k]) for k in METRICAS]
+        L += ["Diferença relativa hs01-kr07 em relação a hs02-kr07 (efeito do ruído de amostragem):", "",
+              "| | " + " | ".join(METRICAS) + " |", "|---|" + "---|" * len(METRICAS),
+              "| hs01 vs hs02 (kr07) | " + " | ".join(f"{100 * x:.2f} %" for x in d_ah) + " |", ""]
         pouco = max(d_bc) <= TOL
         rec = "hs02-kr07" if pouco else "hs02-kr10"
         L += ["## 3. Recomendação", "",
@@ -148,11 +162,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--j", type=int, default=12)
     ap.add_argument("--so-relatorio", action="store_true")
+    ap.add_argument("--aceitar-verif-d1", action="store_true",
+                    help="segue para a amostragem mesmo com a verificação d1 reprovada (decisão do usuário, 2026-12-06)")
     a = ap.parse_args()
     if not a.so_relatorio:
-        executar(a.j)
+        executar(a.j, a.aceitar_verif_d1)
     RELATORIO.parent.mkdir(parents=True, exist_ok=True)
-    RELATORIO.write_text(relatorio())
+    RELATORIO.write_text(relatorio(a.aceitar_verif_d1))
     print(f"relatório em {RELATORIO}")
 
 
