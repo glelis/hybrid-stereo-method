@@ -47,7 +47,7 @@ o ajuste afim só devolve a média, e a correlação não tem o que medir. A D n
 O híbrido é melhor que EM e EF em Q, B, R, F e T. Em C e P o EF sozinho é muito melhor que o híbrido (RMSE absoluto 95 contra 671 em C, 43 contra 264 em P); o híbrido
 ainda melhora o EM nessas cenas (ganho 6,1 e 14,2). Em F e T o ganho sobre o EM é pequeno (1,29 e 1,32).
 
-**Réplicas da cena F (n = 10).** Média ± IC95 (t de Student), RMSE absoluto em unidades do pipeline:
+**Réplicas da cena F (n = 10).** Média ± IC95 (t de Student), RMSE absoluto em unidades do pipeline (o `gt_std` varia entre as réplicas, de 16,3 mil a 19,2 mil; não afeta o teste pareado, que compara técnicas na mesma réplica):
 
 | técnica | média ± IC95 |
 |---|---|
@@ -66,25 +66,25 @@ e o híbrido (5798) fica igual ao EF (5753): o híbrido recupera o EF, mas não 
 **Ambiente.** O erro angular sobe de 0,29° (a = 0) para 4,62° (a = 0,1) e 6,73° (a = 0,25). O RMSE do híbrido não acompanha: 1684, 1546, 1519 (queda de 10 %). O EM também melhora um pouco (3977, 3866, 3774) e o EF piora (5708, 6302, 6680).
 O que os números sustentam: a altura do híbrido segue o EM (a razão híbrido/EM fica entre 0,40 e 0,42 em a = 0 a 0,25), e a perda angular não se propagou à altura nesta faixa. Os dados não separam por que o EM melhora com o ambiente, e não atribuo causa. O mesmo vale para o gloss: o erro angular multiplica por 10 e o híbrido muda 6 %.
 
-**Número de focos.** RMSE/gt_std do híbrido: 0,190 (9), 0,176 (12), 0,155 (24); EM: 0,57, 0,42, 0,33; EF: 0,61, 0,60, 0,58. A fração de quadros com erro de foco ≤ 1 cai de 94 % para 92 % e 81 %. Mais planos ajudam o EM e o híbrido, e não o EF.
+**Número de focos.** A leitura depende da normalização. O RMSE absoluto do híbrido é 1510 (9), 1684 (12) e 1810 (24), isto é, sobe com o número de planos. Mas o `gt_std` também muda (7953, 9579, 11673), e em RMSE/gt_std o híbrido desce: 0,190, 0,176, 0,155 (EM: 0,57, 0,42, 0,33; EF: 0,61, 0,60, 0,58). A comparação entre níveis está confundida pela escala do GT, e não conclui se mais planos ajudam. A fração de quadros com erro de foco ≤ 1 cai de 94 % (9) para 92 % (12) e 81 % (24).
 
-**Grade contraste × gloss.** O ganho vai de 2,50 (c = 1, a = 0,1) e 2,36 (base) até 1,20 (c = 0, gloss 0,9). Para cada gloss, o ganho cai quando o contraste cai (gloss 0: 2,36, 2,22, 2,04, 1,65; gloss 0,9: 2,18, 1,95, 1,62, 1,20).
+**Grade contraste × gloss.** Dentro da grade o ganho vai de 2,36 (base) a 1,20 (c = 0, gloss 0,9); o ponto de 2,50 (c = 1, a = 0,1) está no eixo do ambiente, fora da grade. Para cada gloss, o ganho cai quando o contraste cai (gloss 0: 2,36, 2,22, 2,04, 1,65; gloss 0,9: 2,18, 1,95, 1,62, 1,20).
 
 ## Complementaridade EM × EF
 
-O argumento central é que o EM falha sem textura e o EF falha com gloss, e que o híbrido cobre os dois casos. Os dados confirmam em parte.
+O argumento central é a complementaridade: o EM falha sem textura, o EF é sensível ao gloss, e o híbrido cobre os dois casos. Os dados confirmam em parte. Note que o EF já é pior que o EM com gloss 0 (Q, c = 1: 5708 contra 3977); com gloss ele piora de forma modesta (5708 → 6433, +13 %), sem colapsar.
 
 - Confirma: sem textura o EM falha (9551) e o híbrido (5798) deixa de falhar, com a ajuda do EF. Com textura, o híbrido (1684) fica bem abaixo de EM (3977) e EF (5708) na base. Em F, o híbrido é melhor que ambos em 10 de 10 réplicas.
-- Não confirma: com c = 0 e gloss crescente, o híbrido deixa de acompanhar o EF: gloss 0,25, híbrido 5977 contra EF 5931; gloss 0,5, 6739 contra 6103; gloss 0,9, **7905 contra 6368** (+24 % pior que o EF). Aqui o híbrido é pior que a melhor das duas técnicas.
+- Não confirma: com c = 0 e gloss crescente, o híbrido deixa de acompanhar o EF: gloss 0,25, híbrido 5977 contra EF 5931; gloss 0,5, 6739 contra 6103; gloss 0,9, **7905 contra 6368** (+24 % pior que o EF). Aqui o híbrido é pior que a melhor das duas técnicas (n = 1 por ponto; a causa não foi investigada).
   Nesses conjuntos o EF também piora com o gloss, só que menos (+11 %); o híbrido piora +36 %.
 - Também contra: em C e P o EF sozinho é 7 e 6 vezes melhor que o híbrido.
-- Nos conjuntos com gloss alto e textura (c = 1, gloss 0,9) o EF é 6433 e o híbrido 1789: o EF falha com gloss, e o híbrido não herda a falha.
+- Com textura e gloss alto (c = 1, gloss 0,9), o EF é 6433 e o híbrido 1789: o híbrido não herda a piora do EF (+13 % no EF, +6 % no híbrido).
 
 ## O que isso diz sobre o método
 
 - Com textura, o híbrido reduz o RMSE do EM em 1,3 a 14 vezes nas cenas válidas e é o melhor ou o único bom em Q, B, F, T e R.
-- Sem textura, o híbrido não é melhor que o EF e, com gloss, é pior. A confiança do híbrido não está ponderando bem o EM (sem textura) contra o EF (com gloss): este é um limite do método atual, não uma conclusão sobre as cenas.
-- Em cenas com relevo suave (C, P), o EF isolado vence o híbrido por uma ordem de grandeza. O ganho sobre o EM não implica ganho sobre o EF.
+- Sem textura, o híbrido não é melhor que o EF e, com gloss, é pior. O híbrido fica pior que o EF em c = 0 com gloss ≥ 0,5 (6739 contra 6103; 7905 contra 6368; n = 1 por ponto). A causa não foi investigada.
+- Nas cenas C e P, o EF isolado vence o híbrido por 6 a 7 vezes. O ganho sobre o EM não implica ganho sobre o EF.
 - O erro angular das normais cresce com ambiente e gloss, mas não se traduz em erro de altura proporcional nesta faixa de níveis.
 - Os efeitos por fator vêm de uma só semente (as réplicas só existem para F); os níveis de contraste, gloss, ambiente e focos têm n = 1 por ponto.
   Só as diferenças da cena F têm teste estatístico.
