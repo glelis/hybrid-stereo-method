@@ -2,17 +2,17 @@
 
 Nota: os níveis de foco passaram de 6·12·24 para 9·12·24. O renderizador exige plano de foco com Z ≥ 0 e, com 6 focos na cena Q, o primeiro plano ficaria em Z = −12.
 
-Nota sobre a avaliação: as métricas abaixo excluem as 38 linhas da faixa de escala do topo dos PNGs (como no d1). O pipeline só as exclui se o nome da pasta do dataset tiver WxH (ex.: 0512x0384); os nomes gerados não têm, e por isso os runs foram reavaliados (ver Diagnóstico).
+Nota sobre a avaliação: as métricas abaixo excluem as 38 linhas da faixa de escala do topo dos PNGs (como no d1). O pipeline só as exclui se o nome da pasta do dataset tiver WxH; por isso `Conjunto.nome()` inclui 0512x0384 (ver Diagnóstico). Os valores "antes da correção" são de uma primeira rodada com nomes sem WxH.
 
 ## 1. Regeneração da base vs. d1 (hs01-kr07, sem uniformGloss)
 
 | | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
 |---|---|---|---|---|---|---|
 | d1 (F final) | 0.9842 | 1695.1105 | 0.8758 | 4623.6334 | 0.2977 | 2.7276 |
-| regenerado, avaliação sem excluir a faixa (como rodou) | 0.8828 | 4905.3582 | 0.8904 | 4753.7633 | 0.7450 | 0.9691 |
-| regenerado, faixa excluída | 0.9842 | 1698.2638 | 0.9047 | 4081.0788 | 0.2891 | 2.4031 |
-| dif. relativa, sem excluir a faixa | 10.31 % | 189.38 % | 1.66 % | 2.81 % | 150.21 % | 64.47 % |
-| dif. relativa, faixa excluída | 0.01 % | 0.19 % | 3.30 % | 11.73 % | 2.90 % | 11.90 % |
+| regenerado, antes da correção do nome (faixa não excluída) | 0.8828 | 4905.3582 | 0.8904 | 4753.7633 | 0.7450 | 0.9691 |
+| regenerado (faixa excluída) | 0.9841 | 1699.4636 | 0.9047 | 4081.0788 | 0.2891 | 2.4014 |
+| dif. relativa, antes da correção | 10.31 % | 189.38 % | 1.66 % | 2.81 % | 150.21 % | 64.47 % |
+| dif. relativa (faixa excluída) | 0.01 % | 0.26 % | 3.30 % | 11.73 % | 2.90 % | 11.96 % |
 
 Veredito (tolerância 2 %), com a faixa excluída: REPROVADO, mas só nas métricas de foco/normais e no ganho; a integração final (r_syn, rmse_syn_gt) reproduz o d1.
 
@@ -24,22 +24,22 @@ A reprovação foi aceita. O d1 não é reprodutível bit a bit com JSLIBS@96671
 
 | conjunto | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse | geração (s) |
 |---|---|---|---|---|---|---|---|
-| hs01-kr07 | 0.9842 | 1698.2638 | 0.9047 | 4081.0788 | 0.2891 | 2.4031 | 334.0 |
-| hs02-kr07 | 0.9844 | 1682.7778 | 0.9097 | 3977.0820 | 0.2885 | 2.3634 | 888.9 |
-| hs02-kr10 | 0.9846 | 1674.7645 | 0.9119 | 3931.6211 | 0.2903 | 2.3476 | 1244.7 |
+| hs01-kr07 | 0.9841 | 1699.4636 | 0.9047 | 4081.0788 | 0.2891 | 2.4014 | 334.0 |
+| hs02-kr07 | 0.9844 | 1683.7452 | 0.9097 | 3977.0820 | 0.2885 | 2.3620 | 888.9 |
+| hs02-kr10 | 0.9846 | 1675.6900 | 0.9119 | 3931.6211 | 0.2903 | 2.3463 | 1244.7 |
 
 Diferença relativa em relação a hs02-kr10:
 
 | | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
 |---|---|---|---|---|---|---|
-| hs01-kr07 | 0.04 % | 1.40 % | 0.79 % | 3.80 % | 0.42 % | 2.37 % |
+| hs01-kr07 | 0.04 % | 1.42 % | 0.79 % | 3.80 % | 0.42 % | 2.35 % |
 | hs02-kr07 | 0.02 % | 0.48 % | 0.24 % | 1.16 % | 0.63 % | 0.67 % |
 
 Diferença relativa hs01-kr07 em relação a hs02-kr07 (efeito do ruído de amostragem):
 
 | | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
 |---|---|---|---|---|---|---|
-| hs01 vs hs02 (kr07) | 0.03 % | 0.92 % | 0.55 % | 2.61 % | 0.21 % | 1.68 % |
+| hs01 vs hs02 (kr07) | 0.03 % | 0.93 % | 0.55 % | 2.61 % | 0.21 % | 1.67 % |
 
 ## 3. Recomendação
 
@@ -98,13 +98,13 @@ A calibração não explica a queda: 1,78 e 1,80 dão as mesmas métricas (difer
 
 ### 5.3 A avaliação: a faixa de escala
 
-A diferença está na avaliação, não na reconstrução. Os PNGs da libmultifok têm 38 linhas de escala de cinza no topo (altura GT de 0 a 65535, sem relação com a cena). O pipeline as exclui só quando o nome da pasta do dataset tem WxH (ex.: 0512x0384): no d1 `scale_band_rows` = 38; nos conjuntos gerados (nomes sem WxH) valeu 0, então as 38 linhas entraram nas métricas de altura (fração válida 0.9175 contra 1,0; desvio padrão do GT 10442 contra 9580). Essas linhas têm alturas GT absurdas e o erro delas domina o rmse. Reavaliando os mesmos runs com a faixa excluída (copia por hardlinks do dataset com 0512x0384 no nome, sem mudar a reconstrução), o resultado do híbrido volta ao do d1:
+A diferença está na avaliação, não na reconstrução. Os PNGs da libmultifok têm 38 linhas de escala de cinza no topo (altura GT de 0 a 65535, sem relação com a cena). O pipeline as exclui só quando o nome da pasta do dataset tem WxH (ex.: 0512x0384): no d1 `scale_band_rows` = 38; nos conjuntos gerados (nomes sem WxH) valeu 0, então as 38 linhas entraram nas métricas de altura (fração válida 0.9175 contra 1,0; desvio padrão do GT 10442 contra 9580). Essas linhas têm alturas GT absurdas e o erro delas domina o rmse. Refazendo os runs com 0512x0384 no nome (Conjunto.nome(); as pastas foram renomeadas, sem regerar as imagens), o resultado do híbrido volta ao do d1:
 
 | | r_syn | rmse_syn_gt | r_em | rmse_em_gt | ang_media_graus | ganho_rmse |
 |---|---|---|---|---|---|---|
 | d1 | 0.9842 | 1695.1105 | 0.8758 | 4623.6334 | 0.2977 | 2.7276 |
-| regenerado, faixa excluída | 0.9842 | 1698.2638 | 0.9047 | 4081.0788 | 0.2891 | 2.4031 |
-| dif. relativa | 0.01 % | 0.19 % | 3.30 % | 11.73 % | 2.90 % | 11.90 % |
+| regenerado, faixa excluída | 0.9841 | 1699.4636 | 0.9047 | 4081.0788 | 0.2891 | 2.4014 |
+| dif. relativa | 0.01 % | 0.26 % | 3.30 % | 11.73 % | 2.90 % | 11.96 % |
 
 Conclusão em palavras simples: o híbrido não perdeu qualidade. A queda de r_syn de 0,98 para 0,88 e o ganho < 1 eram um artefato de avaliação (as linhas de escala contadas como cena). Com a faixa excluída, r_syn e rmse_syn_gt ficam a menos de 0,2 % do d1 e as normais a menos de 3 %. O que ainda difere são as métricas do EM isolado (r_em +3,3 %, rmse_em_gt −11,7 %: o EM regenerado é um pouco melhor), que dependem do detalhe da imagem (a textura regenerada difere cerca de 2,5 % no sVal); por isso o ganho (2.40 contra 2.73) fica abaixo do d1, mas bem acima de 1: o híbrido supera o EM.
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -154,43 +153,6 @@ def diag_calibracao() -> dict:
     return r
 
 
-def _vista_wxh(nome: str) -> Path:
-    """Cópia (hardlinks) do dataset com 0512x0384 no nome: a avaliação só descobre a faixa de
-    escala de 38 linhas do topo dos PNGs pelo nome da pasta (loaders.scale_band_rows)."""
-    vista = DEST / "_vistas" / (nome.replace("/", "_") + "-0512x0384")
-    if not vista.exists():
-        shutil.copytree(DEST / nome, vista, copy_function=os.link)
-    return vista
-
-
-def reavaliar(nome: str, cfg: str) -> None:
-    """Reavalia o run (nome, cfg) excluindo a faixa de escala; guarda as métricas anteriores uma vez.
-
-    Os nomes gerados (gQ-...-hs01-kr07) não têm WxH, então a avaliação do pipeline não exclui as 38
-    linhas de escala (GT 0..65535) e mistura-as nas métricas de altura.
-    """
-    from hybrid_stereo_method.evaluation.main import run_evaluation
-    rd = (run_final(nome) if cfg == "final" else AB.ultimo(pasta(nome, cfg)))
-    if rd is None:
-        return
-    rd = rd.resolve()
-    chave = f"{nome}|{cfg}"
-    antes = _le_diag().get("antes_banda", {})
-    if chave in antes:
-        return
-    antes[chave] = _metricas_ext(rd)
-    run_evaluation(rd, data_dir=_vista_wxh(nome))
-    _guarda_diag("antes_banda", antes)
-
-
-def reavaliar_todos() -> None:
-    nv = f"{VERIF}/{dataclasses.replace(BASE, hs=1, kr=7).nome()}"
-    reavaliar(nv, "final")
-    for c in amostragem_etapa0():
-        for cfg in ("final", "ef_only"):
-            reavaliar(c.nome(), cfg)
-
-
 def run_final(nome: str) -> Path | None:
     """Run "final" de `nome`, inclusive quando o nome tem subpasta (a pasta do run sai aninhada).
 
@@ -213,7 +175,6 @@ def executar(j: int, aceitar_verif: bool = False) -> None:
     if run_final(nv) is None:  # só o final é necessário na verificação
         (cfg, modo, p), = specs(nv)[:1]
         print(rodar_executar(nv, cfg, modo, p, 4), flush=True)
-    reavaliar(nv, "final")  # exclui a faixa de escala (ver reavaliar)
     mv = _met(run_final(nv))
     d1 = CM.metricas_run(CM.run_dir("F", "d1", "hibrida_uh1_hw0.3"))
     if mv is None or max(_rel(mv[k], d1[k]) for k in METRICAS) > TOL:
@@ -228,7 +189,6 @@ def executar(j: int, aceitar_verif: bool = False) -> None:
         nomes.append(c.nome())
     registrar(nomes)
     rodar_todos(nomes, 3, 4)
-    reavaliar_todos()
 
 
 def _met(rd) -> dict | None:
@@ -250,7 +210,7 @@ def _pct(m: dict, ref: dict) -> list[str]:
 def relatorio(aceita: bool = False) -> str:
     d1 = CM.metricas_run(CM.run_dir("F", "d1", "hibrida_uh1_hw0.3"))
     nv = f"{VERIF}/{dataclasses.replace(BASE, hs=1, kr=7).nome()}"
-    mv = _met(run_final(nv))  # já sem a faixa de escala (reavaliar)
+    mv = _met(run_final(nv))
     dg = _le_diag()
     antes = dg.get("antes_banda", {})
     mv0 = antes.get(f"{nv}|final")
@@ -260,18 +220,18 @@ def relatorio(aceita: bool = False) -> str:
     L += ["Nota: os níveis de foco passaram de 6·12·24 para 9·12·24. O renderizador exige plano de foco "
           "com Z ≥ 0 e, com 6 focos na cena Q, o primeiro plano ficaria em Z = −12.", ""]
     L += ["Nota sobre a avaliação: as métricas abaixo excluem as 38 linhas da faixa de escala do topo dos PNGs "
-          "(como no d1). O pipeline só as exclui se o nome da pasta do dataset tiver WxH (ex.: 0512x0384); os nomes "
-          "gerados não têm, e por isso os runs foram reavaliados (ver Diagnóstico).", ""]
+          "(como no d1). O pipeline só as exclui se o nome da pasta do dataset tiver WxH; por isso `Conjunto.nome()` "
+          "inclui 0512x0384 (ver Diagnóstico). Os valores \"antes da correção\" são de uma primeira rodada com nomes sem WxH.", ""]
     L += ["## 1. Regeneração da base vs. d1 (hs01-kr07, sem uniformGloss)", "", cab,
           "| d1 (F final) | " + " | ".join(_fmt(d1)) + " |"]
     if mv0:
-        L += ["| regenerado, avaliação sem excluir a faixa (como rodou) | " + " | ".join(_fmt(mv0)) + " |"]
-    L += ["| regenerado, faixa excluída | " + " | ".join(_fmt(mv)) + " |"]
+        L += ["| regenerado, antes da correção do nome (faixa não excluída) | " + " | ".join(_fmt(mv0)) + " |"]
+    L += ["| regenerado (faixa excluída) | " + " | ".join(_fmt(mv)) + " |"]
     if mv0:
-        L += ["| dif. relativa, sem excluir a faixa | " + " | ".join(_pct(mv0, d1)) + " |"]
+        L += ["| dif. relativa, antes da correção | " + " | ".join(_pct(mv0, d1)) + " |"]
     if mv:
         dif = [_rel(mv[k], d1[k]) for k in METRICAS]
-        L += ["| dif. relativa, faixa excluída | " + " | ".join(f"{100 * x:.2f} %" for x in dif) + " |", ""]
+        L += ["| dif. relativa (faixa excluída) | " + " | ".join(f"{100 * x:.2f} %" for x in dif) + " |", ""]
         L += [f"Veredito (tolerância {100 * TOL:.0f} %), com a faixa excluída: " + ("APROVADO." if max(dif) <= TOL else
               "REPROVADO, mas só nas métricas de foco/normais e no ganho; a integração final (r_syn, rmse_syn_gt) reproduz o d1.")]
     else:
@@ -353,8 +313,8 @@ def _secao_diag(d1: dict, mv: dict | None, mv0: dict | None, antes: dict) -> lis
               f"(ex.: 0512x0384): no d1 `scale_band_rows` = {d1.get('scale_band_rows', 38)}; nos conjuntos gerados "
               f"(nomes sem WxH) valeu {mv0['scale_band_rows']}, então as 38 linhas entraram nas métricas de altura "
               f"(fração válida {mv0['valid_fraction']:.4f} contra 1,0; desvio padrão do GT {mv0['gt_std']:.0f} contra {d1['gt_std']:.0f}). "
-              f"Essas linhas têm alturas GT absurdas e o erro delas domina o rmse. Reavaliando os mesmos runs com a faixa excluída "
-              f"(copia por hardlinks do dataset com 0512x0384 no nome, sem mudar a reconstrução), o resultado do híbrido volta ao do d1:", "",
+              f"Essas linhas têm alturas GT absurdas e o erro delas domina o rmse. Refazendo os runs com 0512x0384 no nome "
+              f"(Conjunto.nome(); as pastas foram renomeadas, sem regerar as imagens), o resultado do híbrido volta ao do d1:", "",
               "| | " + " | ".join(METRICAS) + " |", "|---|" + "---|" * len(METRICAS),
               "| d1 | " + " | ".join(_fmt(d1)) + " |",
               "| regenerado, faixa excluída | " + " | ".join(_fmt(mv)) + " |",

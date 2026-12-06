@@ -10,6 +10,10 @@ from dataclasses import dataclass, replace
 HS, KR = 2, 7  # alterados só pela decisão da Task 7
 
 ALTURA = 384        # linhas da imagem (512x384)
+LARGURA = 512
+# Token de resolução do nome: a avaliação só exclui a faixa de escala de 38 linhas do topo dos PNGs
+# (loaders.scale_band_rows) se o nome da pasta tiver WxH. Vale só para o tamanho padrão.
+TOKEN_TAMANHO = f"{LARGURA:04d}x{ALTURA:04d}"
 Z_MIN = 20.0
 
 # Extensão em z de cada cena (make_images.py de Stolfi)
@@ -41,7 +45,7 @@ class Conjunto:
 
     def nome(self) -> str:
         s = "NA" if self.seed is None else f"{self.seed:02d}"
-        return (f"g{self.cena}-c{self.contraste:.2f}-g{self.gloss:.2f}-a{self.ambiente:.2f}"
+        return (f"g{self.cena}-{TOKEN_TAMANHO}-c{self.contraste:.2f}-g{self.gloss:.2f}-a{self.ambiente:.2f}"
                 f"-f{self.n_focos}-s{s}-hs{self.hs:02d}-kr{self.kr:02d}")
 
     def z_faixa(self) -> tuple[float, float]:

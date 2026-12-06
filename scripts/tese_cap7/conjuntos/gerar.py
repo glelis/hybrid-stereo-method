@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -22,7 +23,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from catalogo import Conjunto, amostragem_etapa0, catalogo, unicos  # noqa: E402
+from catalogo import ALTURA, LARGURA, Conjunto, amostragem_etapa0, catalogo, unicos  # noqa: E402
 from texturas import arquivo_textura  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -100,6 +101,9 @@ def renderiza_luz(c: Conjunto, luz: int, pasta_luz: Path, uniform_gloss: bool,
 def gerar(c: Conjunto, j: int = 12, uniform_gloss: bool = True, dest: Path = DEST,
           tamanho: tuple[int, int] = (512, 384)) -> Path:
     """Gera (ou completa) o conjunto em dest/<nome>; só refaz as luzes incompletas."""
+    if tuple(tamanho) != (LARGURA, ALTURA):
+        warnings.warn(f"{c.nome()}: o nome declara {LARGURA}x{ALTURA} mas a renderização é {tamanho[0]}x{tamanho[1]} "
+                      "(só para testes)", stacklevel=2)
     pasta = Path(dest) / c.nome()
     pasta.mkdir(parents=True, exist_ok=True)
     pendentes = [k for k in range(N_LUZES) if not _luz_ok(pasta / f"L{k:03d}", c.n_focos)]
@@ -113,7 +117,7 @@ def gerar(c: Conjunto, j: int = 12, uniform_gloss: bool = True, dest: Path = DES
                 f.result()
     shutil.copy(LUZES, pasta / "lights.npy")
     meta = asdict(c) | {"nome": c.nome(), "jslibs_commit": JSLIBS_COMMIT,
-                        "uniform_gloss": uniform_gloss}
+                        "uniform_gloss": uniform_gloss, "tamanho": list(tamanho)}
     (pasta / "conjunto.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     return pasta
 

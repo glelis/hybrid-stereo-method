@@ -63,7 +63,7 @@ def test_nomes_unicos():
 
 
 def test_nome_estavel():
-    assert BASE.nome() == "gQ-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07"
+    assert BASE.nome() == "gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07"
     assert replace(BASE, seed=3).nome().endswith("-s03-hs02-kr07")
 
 
@@ -74,3 +74,11 @@ def test_amostragem_etapa0():
 def test_focos_nao_negativos():
     for c in catalogo.unicos():
         assert c.focos()[0] >= 0, c.nome()
+
+
+def test_nome_tem_resolucao_que_a_avaliacao_reconhece():
+    """A avaliação exclui as 38 linhas de escala só se o nome da pasta tiver WxH (loaders.scale_band_rows)."""
+    from hybrid_stereo_method.evaluation.loaders import scale_band_rows
+    for c in catalogo.unicos() + catalogo.amostragem_etapa0():
+        sharp = Path("/dados/gen") / c.nome() / "L000" / "sharp"
+        assert scale_band_rows(sharp, 422) == 38, c.nome()
