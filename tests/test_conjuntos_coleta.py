@@ -19,3 +19,45 @@ def test_metricas_run_igual_linha():
     assert {k: v for k, v in l.items() if k not in ("dataset", "config", "run")} == m
     assert l["dataset"] == "d1" and l["config"] == "x"
     assert m["r_syn"] > 0.9 and "ganho_rmse" in m
+
+
+# ---- coleta dos conjuntos sintéticos (scripts/tese_cap7/conjuntos/coleta.py) ----
+sys.path.insert(0, str(RAIZ / "scripts/tese_cap7/conjuntos"))
+import coleta  # noqa: E402
+from catalogo import Conjunto  # noqa: E402
+
+
+def _reg(*cs):
+    return {c.nome(): {"input": "i", "data_folder": c.nome(), "pixel_size": 1.0, "sy": -1,
+                       "grupos": ["base"], "z_faixa": list(c.z_faixa())} for c in cs}
+
+
+def test_faltando_listados(tmp_path):
+    a, b = Conjunto(), Conjunto(cena="F")
+    res = tmp_path / "res"
+    fake = lambda rd: {"rmse_syn_gt": 5.0, "rmse_em_gt": 10.0}  # noqa: E731
+    # a tem run final e ef_only; b não tem nenhum
+    for cfg in ("final", "ef_only"):
+        (res / a.nome() / cfg).mkdir(parents=True)
+    linhas = coleta.coletar(_reg(a, b), res, tmp_path / "saida",
+                            run_dir=lambda n, c: res / n / c if n == a.nome() else None,
+                            metricas=fake)
+    assert {l["conjunto"] for l in linhas} == {a.nome()}
+    assert len(linhas) == 2
+    falt = (tmp_path / "saida/faltando.txt").read_text().split("\n")
+    assert f"{b.nome()}/final" in falt and f"{b.nome()}/ef_only" in falt
+    assert not any(a.nome() in x for x in falt)
+    assert (tmp_path / "saida/conjuntos_metricas.csv").exists()
+
+
+def test_norm(tmp_path):
+    f = Conjunto(cena="F")
+    res = tmp_path / "res"
+    fake = lambda rd: {"rmse_syn_gt": 5.0, "rmse_em_gt": 10.0}  # noqa: E731
+    linhas = coleta.coletar(_reg(f), res, tmp_path / "saida",
+                            run_dir=lambda n, c: res / n / c, metricas=fake)
+    l = linhas[0]
+    assert l["z_faixa_mm"] == 50
+    assert l["rmse_syn_norm"] == l["rmse_syn_gt"] / 50 == 0.1
+    assert l["rmse_em_norm"] == 0.2
+    assert l["cena"] == "F" and l["cfg"] in ("final", "ef_only") and l["grupos"] == "base"
