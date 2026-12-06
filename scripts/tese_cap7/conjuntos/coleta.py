@@ -40,7 +40,12 @@ def coletar(reg: dict | None = None, res: Path = rodar.RES, saida: Path = SAIDA,
                 continue
             z0, z1 = ent["z_faixa"]
             zf = z1 - z0
-            m = metricas(rd)
+            try:
+                m = metricas(rd)
+            except Exception as e:  # noqa: BLE001 - run interrompido ou em andamento
+                faltando.append(f"{nome}/{cfg}  # incompleto: {type(e).__name__}: {e}")
+                print(f"AVISO: {nome}/{cfg}: run incompleto ({type(e).__name__}: {e})", file=sys.stderr)
+                continue
             l = {"conjunto": nome, "cfg": cfg, **dataclasses.asdict(c),
                  "grupos": ",".join(ent["grupos"]), "z_faixa_mm": zf, **m}
             l["rmse_syn_norm"] = m["rmse_syn_gt"] / zf
@@ -58,7 +63,7 @@ def coletar(reg: dict | None = None, res: Path = rodar.RES, saida: Path = SAIDA,
 
 def main() -> None:
     linhas = coletar()
-    falt = (SAIDA / "faltando.txt").read_text().split()
+    falt = (SAIDA / "faltando.txt").read_text().splitlines()
     print(f"{len(linhas)} linhas em {SAIDA / 'conjuntos_metricas.csv'}; {len(falt)} faltando")
 
 

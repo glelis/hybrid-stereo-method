@@ -61,3 +61,20 @@ def test_norm(tmp_path):
     assert l["rmse_syn_norm"] == l["rmse_syn_gt"] / 50 == 0.1
     assert l["rmse_em_norm"] == 0.2
     assert l["cena"] == "F" and l["cfg"] in ("final", "ef_only") and l["grupos"] == "base"
+
+
+def test_run_incompleto_vai_para_faltando(tmp_path):
+    a, b = Conjunto(), Conjunto(cena="F")
+    res = tmp_path / "res"
+
+    def met(rd):
+        if a.nome() in str(rd):
+            raise FileNotFoundError("metrics.json")
+        return {"rmse_syn_gt": 5.0, "rmse_em_gt": 10.0}
+
+    linhas = coleta.coletar(_reg(a, b), res, tmp_path / "saida",
+                            run_dir=lambda n, c: res / n / c, metricas=met)
+    assert {l["conjunto"] for l in linhas} == {b.nome()}
+    falt = (tmp_path / "saida/faltando.txt").read_text().splitlines()
+    assert any(x.startswith(f"{a.nome()}/final") and "incompleto" in x for x in falt)
+    assert a.nome() not in (tmp_path / "saida/conjuntos_metricas.csv").read_text()
