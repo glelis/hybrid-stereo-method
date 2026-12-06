@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Gera, registra, roda e coleta os 36 conjuntos, em sequência (render e pipeline nunca juntos).
-# Uso: setsid nohup bash rodar_tudo.sh > saida/rodar_tudo.log 2>&1 &
+# Uso: mkdir -p saida; setsid nohup bash rodar_tudo.sh > saida/rodar_tudo.log 2>&1 &
+# Nota: SIGKILL/OOM no bash mata o script sem passar pelo trap, logo sem a linha FIM.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 status=ERRO

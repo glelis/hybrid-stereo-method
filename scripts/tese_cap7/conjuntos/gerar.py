@@ -106,6 +106,7 @@ def gerar(c: Conjunto, j: int = 12, uniform_gloss: bool = True, dest: Path = DES
                       "(só para testes)", stacklevel=2)
     pasta = Path(dest) / c.nome()
     pasta.mkdir(parents=True, exist_ok=True)
+    arquivo_textura(c.contraste)  # uma vez, antes do pool: os workers só leem o PNG
     pendentes = [k for k in range(N_LUZES) if not _luz_ok(pasta / f"L{k:03d}", c.n_focos)]
     args = [(c, k, pasta / f"L{k:03d}", uniform_gloss, tamanho) for k in pendentes]
     if j <= 1 or len(args) <= 1:

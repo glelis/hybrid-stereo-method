@@ -93,3 +93,9 @@ def test_arquivo_textura_nao_regrava_existente(tmp_path):
     antes = caminho.stat().st_mtime_ns
     assert texturas.arquivo_textura(0.5, pasta=tmp_path) == caminho
     assert caminho.stat().st_mtime_ns == antes
+
+
+def test_arquivo_textura_nao_deixa_tmp(tmp_path):
+    p = texturas.arquivo_textura(0.5, tmp_path)
+    assert p.exists()
+    assert [f.name for f in tmp_path.iterdir()] == [p.name]

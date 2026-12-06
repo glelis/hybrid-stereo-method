@@ -138,3 +138,11 @@ def test_numero_de_quadros_por_geometria(tmp_path):
         r = subprocess.run(cmd, capture_output=True, text=True)
         assert r.returncode == 0, (faixa, n, r.stderr[-400:])
         assert len(list(pasta.glob("zf*"))) == n, (faixa, n)
+
+
+def test_textura_criada_antes_do_pool(tmp_path, monkeypatch):
+    ordem = []
+    monkeypatch.setattr(gerar, "arquivo_textura", lambda c: ordem.append("textura"))
+    monkeypatch.setattr(gerar, "renderiza_luz", lambda *a: ordem.append("luz"))
+    gerar.gerar(Conjunto(), j=1, dest=tmp_path)
+    assert ordem[0] == "textura" and ordem.count("textura") == 1 and "luz" in ordem

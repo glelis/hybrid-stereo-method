@@ -6,6 +6,7 @@ da textura sem alterar a média; para c ≤ 1 os valores ficam em [0, 1].
 """
 from __future__ import annotations
 
+import os
 import struct
 from pathlib import Path
 
@@ -57,5 +58,11 @@ def arquivo_textura(c: float, pasta: Path = PASTA_TEXTURAS) -> Path:
     quantizado = np.round(t * MAX_16).astype(np.uint16)
     info = PngImagePlugin.PngInfo()
     info.add(b"gAMA", struct.pack(">I", 100000))  # gamma 1.0 × 100000
-    Image.fromarray(quantizado).save(caminho, pnginfo=info)
+    # gravação atômica: processos concorrentes nunca veem um PNG parcial
+    tmp = caminho.with_name(f"{caminho.name}.{os.getpid()}.tmp")
+    try:
+        Image.fromarray(quantizado).save(tmp, format="PNG", pnginfo=info)
+        os.replace(tmp, caminho)
+    finally:
+        tmp.unlink(missing_ok=True)
     return caminho
