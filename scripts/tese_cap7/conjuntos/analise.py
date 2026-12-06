@@ -5,6 +5,11 @@ que roda também sobre um CSV parcial. Grava saida/fig_*.pdf e tabelas em saida/
 
 Definições (por conjunto):
   EM  = rmse_em_gt do run "final";  EF = rmse_syn_gt do run "ef_only";  híbrido = rmse_syn_gt do "final".
+  ganho_rmse (coleta_metricas, hybrid_gain_object) = razão entre os RMSE pós-ajuste afim do EM e do
+  híbrido sobre o objeto (> 1: o híbrido melhora o EM). Alturas em unidades do pipeline (PNG 16 bits).
+  *_norm = rmse / z_faixa_mm (spec); *_rel = rmse / gt_std (adimensional, acrescentado aqui).
+  As curvas usam *_rel: o GT em 16 bits é escalado pela faixa dos focos, então gt_std muda com
+  n_focos (7953 / 9579 / 11673 para 9 / 12 / 24) e o RMSE absoluto não é comparável entre níveis.
   Erro angular = ang_media_graus. Vem do estéreo fotométrico (normais), que não depende da
   técnica de profundidade escolhida; o run "final" é o oficial (normais com a configuração
   completa) e o de "ef_only" é plotado tracejado só como verificação.
@@ -82,17 +87,24 @@ def carregar(csv_path: Path) -> dict[str, dict[str, dict]]:
     return dados
 
 
+_AVISADOS: set[str] = set()
+
+
 def valores(dados: dict, c: Conjunto) -> dict | None:
     """Métricas do conjunto c, ou None (com aviso) se faltar algum run."""
     d = dados.get(c.nome())
     if not d or "final" not in d or "ef_only" not in d:
-        warnings.warn(f"conjunto ausente/incompleto, pulado: {c.nome()}")
+        if c.nome() not in _AVISADOS:  # o mesmo conjunto aparece em vários grupos: avisa uma vez
+            _AVISADOS.add(c.nome())
+            warnings.warn(f"conjunto ausente/incompleto, pulado: {c.nome()}")
         return None
     f, e = d["final"], d["ef_only"]
     zf = f["z_faixa_mm"]
     return {"EM": f["rmse_em_gt"], "EF": e["rmse_syn_gt"], "Híbrido": f["rmse_syn_gt"],
             "ang": f["ang_media_graus"], "ang_ef": e["ang_media_graus"],
-            "ganho": f["ganho_rmse"], "zf": zf,
+            "ganho": f["ganho_rmse"], "zf": zf, "gt_std": f["gt_std"],
+            "EM_rel": f["rmse_em_gt"] / f["gt_std"], "EF_rel": e["rmse_syn_gt"] / f["gt_std"],
+            "Híbrido_rel": f["rmse_syn_gt"] / f["gt_std"],
             "EM_norm": f["rmse_em_gt"] / zf, "EF_norm": e["rmse_syn_gt"] / zf,
             "Híbrido_norm": f["rmse_syn_gt"] / zf}
 
@@ -116,9 +128,9 @@ def fig_curva(dados: dict, atributo: str, rotulo: str, niveis, saida: Path) -> P
         return None
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained")
     for nome, cor, mk in TECNICAS:
-        a1.plot(xs, [v[nome] for v in vs], marker=mk, color=PALETA[cor], label=nome)
+        a1.plot(xs, [v[nome + "_rel"] for v in vs], marker=mk, color=PALETA[cor], label=nome)
     a1.set_xlabel(rotulo)
-    a1.set_ylabel("RMSE de altura (mm)")
+    a1.set_ylabel("RMSE de altura / desvio padrão do GT")
     a1.legend(frameon=False)
     a2.plot(xs, [v["ang"] for v in vs], marker="o", color=PALETA["tinta"], label="run final")
     a2.plot(xs, [v["ang_ef"] for v in vs], ls="--", color=PALETA["cinza"], label="run EF")
@@ -149,7 +161,8 @@ def fig_mapa_calor(dados: dict, saida: Path) -> Path | None:
     for i in range(m.shape[0]):
         for j in range(m.shape[1]):
             if not np.isnan(m[i, j]):
-                ax.text(j, i, f"{m[i, j]:.2f}", ha="center", va="center", color="white", fontsize=9)
+                ax.text(j, i, f"{m[i, j]:.2f}", ha="center", va="center", fontsize=9,
+                        color="black" if im.norm(m[i, j]) > 0.6 else "white")
     fig.colorbar(im, ax=ax, label="ganho de RMSE (híbrido sobre EM)")
     return salvar(fig, "fig_mapa_calor_ganho", saida)
 
@@ -160,7 +173,7 @@ def tabela_cenas(dados: dict, saida: Path) -> list[dict]:
         v = valores(dados, replace(BASE, cena=cena))
         if v:
             linhas.append({"cena": cena, **{k: v[k] for k in
-                           ("EM", "EF", "Híbrido", "EM_norm", "EF_norm", "Híbrido_norm", "ang", "ganho")}})
+                           ("EM", "EF", "Híbrido", "EM_norm", "EF_norm", "Híbrido_norm", "EM_rel", "EF_rel", "Híbrido_rel", "gt_std", "ang", "ganho")}})
     saida.mkdir(parents=True, exist_ok=True)
     if linhas:
         with open(saida / "tabela_cenas.csv", "w", newline="") as fh:
@@ -194,6 +207,7 @@ def replicas_f(dados: dict, saida: Path) -> list[dict]:
 
 
 def analisar(csv_path: Path | None = None, saida: Path = SAIDA) -> dict:
+    _AVISADOS.clear()
     csv_path = Path(csv_path) if csv_path else saida / "conjuntos_metricas.csv"
     dados = carregar(csv_path)
     figs = [fig_curva(dados, a, r, n, saida) for a, r, n in FATORES]
