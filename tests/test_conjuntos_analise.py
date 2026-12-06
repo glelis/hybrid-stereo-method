@@ -29,7 +29,7 @@ def test_amostras_iguais():
 
 def _csv(path, descartar=()):
     rng = np.random.default_rng(0)
-    cols = ["conjunto", "cfg", "cena", "z_faixa_mm", "rmse_syn_gt", "rmse_em_gt", "ang_media_graus", "ganho_rmse"]
+    cols = ["conjunto", "cfg", "cena", "z_faixa_mm", "gt_std", "rmse_syn_gt", "rmse_em_gt", "ang_media_graus", "ganho_rmse"]
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
@@ -37,7 +37,7 @@ def _csv(path, descartar=()):
             if c.nome() in descartar:
                 continue
             for cfg in ("final", "ef_only"):
-                w.writerow({"conjunto": c.nome(), "cfg": cfg, "cena": c.cena, "z_faixa_mm": 100.0,
+                w.writerow({"conjunto": c.nome(), "cfg": cfg, "cena": c.cena, "z_faixa_mm": 100.0, "gt_std": 1000.0,
                             "rmse_syn_gt": rng.uniform(1, 3) + (cfg == "ef_only"),
                             "rmse_em_gt": rng.uniform(3, 5), "ang_media_graus": rng.uniform(5, 10),
                             "ganho_rmse": rng.uniform(0, 1)})
