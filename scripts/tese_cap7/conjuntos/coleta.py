@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import dataclasses
+import json
 import sys
 from pathlib import Path
 
@@ -21,6 +22,14 @@ from registrar import carregar  # noqa: E402
 
 SAIDA = Path(__file__).resolve().parent / "saida"
 CFGS = ("final", "ef_only")
+
+
+def faixa_escala(rd: Path) -> int | None:
+    """Linhas de escala excluídas pela avaliação (meta.scale_band_rows do metrics.json); 38 no tamanho padrão."""
+    try:
+        return json.loads((Path(rd) / "evaluation" / "metrics.json").read_text())["meta"]["scale_band_rows"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def coletar(reg: dict | None = None, res: Path = rodar.RES, saida: Path = SAIDA,
@@ -47,7 +56,8 @@ def coletar(reg: dict | None = None, res: Path = rodar.RES, saida: Path = SAIDA,
                 print(f"AVISO: {nome}/{cfg}: run incompleto ({type(e).__name__}: {e})", file=sys.stderr)
                 continue
             l = {"conjunto": nome, "cfg": cfg, **dataclasses.asdict(c),
-                 "grupos": ",".join(ent["grupos"]), "z_faixa_mm": zf, **m}
+                 "grupos": ",".join(ent["grupos"]), "z_faixa_mm": zf,
+                 "scale_band_rows": faixa_escala(rd), **m}
             l["rmse_syn_norm"] = m["rmse_syn_gt"] / zf
             l["rmse_em_norm"] = m["rmse_em_gt"] / zf
             linhas.append(l)

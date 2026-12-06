@@ -1,7 +1,7 @@
 """Runs do pipeline nos conjuntos sintéticos: híbrido final e EF puro.
 
-Configuração fixa = a do run final F do d1 (laplaciano k9, gaussiana σ 2,5, ζ = 0,3);
-só mudam entrada, pasta de saída, pixel_size e sy de cada conjunto. O "ef_only" é um
+Configuração fixa = configs/conjuntos_gen/metodo.yaml, cópia congelada do run final F do d1
+(laplaciano k9, gaussiana σ 2,5, ζ = 0,3); só mudam entrada, pasta de saída, pixel_size e sy de cada conjunto. O "ef_only" é um
 rerun da integração (sem âncoras, Z inicial zero) a partir do run "final" do mesmo conjunto.
 
 Uso: python scripts/tese_cap7/conjuntos/rodar.py [--nomes n1,n2 | --todos] [-j 6]
@@ -24,15 +24,13 @@ import ablacao as AB  # noqa: E402
 from registrar import RAIZ, carregar  # noqa: E402
 
 RES = RAIZ / "data/results/conjuntos_gen"
-TEMPLATE = AB.SWEEP / "F" / "d1" / "hibrida_uh1_hw0.3"
+METODO = RAIZ / "configs/conjuntos_gen/metodo.yaml"
 ZETA = 0.3
 
 
 def template() -> dict:
-    """parameters.yaml do último run F do d1, sem a chave `rerun`."""
-    rd = AB.ultimo(TEMPLATE)
-    assert rd is not None, TEMPLATE
-    p = yaml.safe_load((rd / "parameters.yaml").read_text())
+    """Config do método, lida do arquivo congelado (não do sweep_v2, que é compartilhado)."""
+    p = yaml.safe_load(METODO.read_text())
     p.pop("rerun", None)
     return p
 

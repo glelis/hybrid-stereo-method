@@ -108,7 +108,7 @@ A diferença está na avaliação, não na reconstrução. Os PNGs da libmultifo
 
 Conclusão em palavras simples: o híbrido não perdeu qualidade. A queda de r_syn de 0,98 para 0,88 e o ganho < 1 eram um artefato de avaliação (as linhas de escala contadas como cena). Com a faixa excluída, r_syn e rmse_syn_gt ficam a menos de 0,2 % do d1 e as normais a menos de 3 %. O que ainda difere são as métricas do EM isolado (r_em +3,3 %, rmse_em_gt −11,7 %: o EM regenerado é um pouco melhor), que dependem do detalhe da imagem (a textura regenerada difere cerca de 2,5 % no sVal); por isso o ganho (2.40 contra 2.73) fica abaixo do d1, mas bem acima de 1: o híbrido supera o EM.
 
-Correção necessária antes de gerar os 36 conjuntos: incluir 0512x0384 no nome da pasta de cada conjunto (ou fazer a avaliação receber a faixa por configuração). Sem isso, todas as métricas de altura dos conjuntos sintéticos saem erradas.
+Correção aplicada (c7bebf9): 0512x0384 entra no nome da pasta de cada conjunto, para a avaliação excluir a faixa de escala. Sem isso, todas as métricas de altura dos conjuntos sintéticos sairiam erradas.
 
 ### 5.4 Amostragem com a avaliação original (sem excluir a faixa)
 

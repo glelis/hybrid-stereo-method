@@ -126,19 +126,28 @@ def fig_curva(dados: dict, atributo: str, rotulo: str, niveis, saida: Path) -> P
             vs.append(v)
     if not xs:
         return None
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained")
+    # n_focos muda o gt_std (confunde o RMSE/gt_std): ali o painel da esquerda é o RMSE absoluto
+    # e o relativo vira um painel extra
+    ab = atributo == "n_focos"
+    fig, axs = plt.subplots(1, 3 if ab else 2, figsize=(13 if ab else 9, 3.6), layout="constrained")
+    a1, a2 = axs[0], axs[-1]
     for nome, cor, mk in TECNICAS:
-        a1.plot(xs, [v[nome + "_rel"] for v in vs], marker=mk, color=PALETA[cor], label=nome)
+        a1.plot(xs, [v[nome] if ab else v[nome + "_rel"] for v in vs], marker=mk, color=PALETA[cor], label=nome)
     a1.set_xlabel(rotulo)
-    a1.set_ylabel("RMSE de altura / desvio padrão do GT")
+    a1.set_ylabel("RMSE de altura (unidades do pipeline)" if ab else "RMSE de altura / desvio padrão do GT")
     a1.legend(frameon=False)
+    if ab:
+        for nome, cor, mk in TECNICAS:
+            axs[1].plot(xs, [v[nome + "_rel"] for v in vs], marker=mk, color=PALETA[cor], label=nome)
+        axs[1].set_xlabel(rotulo)
+        axs[1].set_ylabel("RMSE de altura / desvio padrão do GT")
     a2.plot(xs, [v["ang"] for v in vs], marker="o", color=PALETA["tinta"], label="run final")
     a2.plot(xs, [v["ang_ef"] for v in vs], ls="--", color=PALETA["cinza"], label="run EF")
     a2.set_xlabel(rotulo)
     a2.set_ylabel("erro angular médio (°)")
     a2.legend(frameon=False)
     if len(xs) <= 4:
-        for a in (a1, a2):
+        for a in axs:
             a.set_xticks(xs)
     return salvar(fig, f"fig_curva_{atributo}", saida)
 

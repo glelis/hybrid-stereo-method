@@ -89,3 +89,16 @@ def test_erro_de_programacao_propaga(tmp_path):
     with pytest.raises(KeyError):
         coleta.coletar(_reg(Conjunto()), res, tmp_path / "saida",
                        run_dir=lambda n, c: res / n / c, metricas=met)
+
+
+def test_faixa_escala_coluna(tmp_path):
+    rd = tmp_path / "run"
+    (rd / "evaluation").mkdir(parents=True)
+    (rd / "evaluation" / "metrics.json").write_text('{"meta": {"scale_band_rows": 38}}')
+    assert coleta.faixa_escala(rd) == 38
+    assert coleta.faixa_escala(tmp_path / "nao_existe") is None
+    f = Conjunto(cena="F")
+    res = tmp_path / "res"
+    fake = lambda rd: {"rmse_syn_gt": 5.0, "rmse_em_gt": 10.0}  # noqa: E731
+    linhas = coleta.coletar(_reg(f), res, tmp_path / "saida", run_dir=lambda n, c: rd, metricas=fake)
+    assert all(l["scale_band_rows"] == 38 for l in linhas)

@@ -18,7 +18,7 @@ Fonte: `scripts/tese_cap7/conjuntos/saida/conjuntos_metricas.csv` (36 conjuntos 
 
 ## Figuras e tabelas
 
-- `fig_curva_contraste.pdf`, `fig_curva_gloss.pdf`, `fig_curva_ambiente.pdf`, `fig_curva_n_focos.pdf`: à esquerda, RMSE/gt_std de EM, EF e híbrido contra o nível do fator; à direita, o erro angular (run final cheio, ef_only tracejado, coincidentes).
+- `fig_curva_contraste.pdf`, `fig_curva_gloss.pdf`, `fig_curva_ambiente.pdf`, `fig_curva_n_focos.pdf`: à esquerda, RMSE/gt_std de EM, EF e híbrido contra o nível do fator (em `n_focos`, o painel da esquerda é o RMSE absoluto e o RMSE/gt_std vem num painel central, por causa do `gt_std` que muda com o fator); à direita, o erro angular (run final cheio, ef_only tracejado, coincidentes).
 - `fig_mapa_calor_ganho.pdf`: `ganho_rmse` na grade 4×4 contraste × gloss.
 - `tabela_cenas.csv`: por cena, RMSE, `*_norm`, `*_rel`, `gt_std`, erro angular e ganho.
 - `replicas_F.csv`: 10 réplicas da cena F (semente NA e 1 a 9; n = 10), média e IC95 por técnica, e diferenças pareadas.
@@ -64,7 +64,7 @@ e o híbrido (5798) fica igual ao EF (5753): o híbrido recupera o EF, mas não 
 **Gloss.** Com c = 1 o gloss de 0 a 0,9 sobe o EF de 5708 para 6433 (+13 %) e o híbrido de 1684 para 1789 (+6 %); o EM fica em torno de 3900. O erro angular sobe de 0,29° para 2,95°.
 
 **Ambiente.** O erro angular sobe de 0,29° (a = 0) para 4,62° (a = 0,1) e 6,73° (a = 0,25). O RMSE do híbrido não acompanha: 1684, 1546, 1519 (queda de 10 %). O EM também melhora um pouco (3977, 3866, 3774) e o EF piora (5708, 6302, 6680).
-O que os números sustentam: a altura do híbrido segue o EM (a razão híbrido/EM fica entre 0,40 e 0,42 em a = 0 a 0,25), e a perda angular não se propagou à altura nesta faixa. Os dados não separam por que o EM melhora com o ambiente, e não atribuo causa. O mesmo vale para o gloss: o erro angular multiplica por 10 e o híbrido muda 6 %.
+O que os números sustentam: a altura do híbrido segue o EM (a razão híbrido/EM fica entre 0,40 e 0,42 em a = 0 a 0,25), e a perda angular não se propagou à altura do híbrido nesta faixa (a do EF subiu 17 %, de 5708 para 6680). Os dados não separam por que o EM melhora com o ambiente, e não atribuo causa. O mesmo vale para o gloss: o erro angular multiplica por 10 e o híbrido muda 6 %.
 
 **Número de focos.** A leitura depende da normalização. O RMSE absoluto do híbrido é 1510 (9), 1684 (12) e 1810 (24), isto é, sobe com o número de planos. Mas o `gt_std` também muda (7953, 9579, 11673), e em RMSE/gt_std o híbrido desce: 0,190, 0,176, 0,155 (EM: 0,57, 0,42, 0,33; EF: 0,61, 0,60, 0,58). A comparação entre níveis está confundida pela escala do GT, e não conclui se mais planos ajudam. A fração de quadros com erro de foco ≤ 1 cai de 94 % (9) para 92 % (12) e 81 % (24).
 
@@ -85,6 +85,7 @@ O argumento central é a complementaridade: o EM falha sem textura, o EF é sens
 - Com textura, o híbrido reduz o RMSE do EM em 1,3 a 14 vezes nas cenas válidas e é o melhor ou o único bom em Q, B, F, T e R.
 - Sem textura, o híbrido não é melhor que o EF e, com gloss, é pior. O híbrido fica pior que o EF em c = 0 com gloss ≥ 0,5 (6739 contra 6103; 7905 contra 6368; n = 1 por ponto). A causa não foi investigada.
 - Nas cenas C e P, o EF isolado vence o híbrido por 6 a 7 vezes. O ganho sobre o EM não implica ganho sobre o EF.
-- O erro angular das normais cresce com ambiente e gloss, mas não se traduz em erro de altura proporcional nesta faixa de níveis.
+- O erro angular das normais cresce com ambiente e gloss, mas não se traduz em erro de altura proporcional do híbrido nesta faixa de níveis (o EF sobe 17 % com o ambiente e 13 % com o gloss).
 - Os efeitos por fator vêm de uma só semente (as réplicas só existem para F); os níveis de contraste, gloss, ambiente e focos têm n = 1 por ponto.
   Só as diferenças da cena F têm teste estatístico.
+  Referência de ruído de render (etapa 0, §2): em Q, `rmse_syn` varia cerca de 1 % (0,93 %) entre hs01 e hs02. O efeito do gloss (+6 %) e o do ambiente (−10 %) no híbrido ficam acima desse ruído; ele é distinto da variação de geometria entre as réplicas da F.

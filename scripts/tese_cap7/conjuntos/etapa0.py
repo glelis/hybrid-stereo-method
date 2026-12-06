@@ -325,8 +325,8 @@ def _secao_diag(d1: dict, mv: dict | None, mv0: dict | None, antes: dict) -> lis
               "(r_em +3,3 %, rmse_em_gt −11,7 %: o EM regenerado é um pouco melhor), que dependem do detalhe da imagem "
               "(a textura regenerada difere cerca de 2,5 % no sVal); por isso o ganho "
               f"({mv['ganho_rmse']:.2f} contra {d1['ganho_rmse']:.2f}) fica abaixo do d1, mas bem acima de 1: o híbrido supera o EM.", "",
-              "Correção necessária antes de gerar os 36 conjuntos: incluir 0512x0384 no nome da pasta de cada conjunto (ou fazer "
-              "a avaliação receber a faixa por configuração). Sem isso, todas as métricas de altura dos conjuntos sintéticos saem erradas.", ""]
+              "Correção aplicada (c7bebf9): 0512x0384 entra no nome da pasta de cada conjunto, para a avaliação excluir a faixa de "
+              "escala. Sem isso, todas as métricas de altura dos conjuntos sintéticos sairiam erradas.", ""]
         L += ["### 5.4 Amostragem com a avaliação original (sem excluir a faixa)", "",
               "| conjunto | " + " | ".join(METRICAS) + " |", "|---|" + "---|" * len(METRICAS)]
         for cc in amostragem_etapa0():

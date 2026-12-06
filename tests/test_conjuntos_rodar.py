@@ -92,3 +92,17 @@ def test_agendamento_cadeias(monkeypatch, tmp_path):
     # idempotente
     rodar.rodar_todos(["a"], j=1, threads=1)
     assert len(chamadas) == 4
+
+
+def test_template_le_metodo_congelado():
+    assert rodar.METODO.name == "metodo.yaml" and rodar.METODO.is_file()
+    t = rodar.template()
+    fm = t["multifocus"]["focus_measure"]
+    assert fm["method"] == "laplacian" and fm["parameters"]["kernel_size"] == 9
+    pre = fm["preprocessing"]
+    assert pre["smooth"] is True and pre["smooth_mode"] == "gaussian" and pre["smooth_sigma"] == 2.5
+    assert pre["spatial_median_filter"] is False
+    assert t["multifocus"]["parameters"]["interpolation"] == "quadratic_interpolation"
+    ig = t["hybrid"]["integration"]
+    assert ig["hints_weight"] == 0.3 and ig["use_hints"] is True and ig["initial_method"] == "hints"
+    assert "rerun" not in t
