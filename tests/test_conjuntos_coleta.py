@@ -78,3 +78,14 @@ def test_run_incompleto_vai_para_faltando(tmp_path):
     falt = (tmp_path / "saida/faltando.txt").read_text().splitlines()
     assert any(x.startswith(f"{a.nome()}/final") and "incompleto" in x for x in falt)
     assert a.nome() not in (tmp_path / "saida/conjuntos_metricas.csv").read_text()
+
+
+def test_erro_de_programacao_propaga(tmp_path):
+    res = tmp_path / "res"
+
+    def met(rd):
+        raise KeyError("integration_height_object")
+
+    with pytest.raises(KeyError):
+        coleta.coletar(_reg(Conjunto()), res, tmp_path / "saida",
+                       run_dir=lambda n, c: res / n / c, metricas=met)

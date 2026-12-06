@@ -42,7 +42,7 @@ def coletar(reg: dict | None = None, res: Path = rodar.RES, saida: Path = SAIDA,
             zf = z1 - z0
             try:
                 m = metricas(rd)
-            except Exception as e:  # noqa: BLE001 - run interrompido ou em andamento
+            except (OSError, ValueError) as e:  # metrics.json ausente/truncado (JSONDecodeError é ValueError)
                 faltando.append(f"{nome}/{cfg}  # incompleto: {type(e).__name__}: {e}")
                 print(f"AVISO: {nome}/{cfg}: run incompleto ({type(e).__name__}: {e})", file=sys.stderr)
                 continue
