@@ -33,6 +33,10 @@ OUT = AB.RAIZ / "data" / "results" / "tese_cap7_config_nova"
 VARIANTES = {
     "G25_quad": {"interpolation": "quadratic_interpolation", "initial_method": "zero"},
     "G25_quad_ini": {"interpolation": "quadratic_interpolation", "initial_method": "hints"},
+    # σ um pouco maior, ainda sem mediana (a mediana compensa?)
+    "G30_quad_ini": {"interpolation": "quadratic_interpolation", "initial_method": "hints", "sigma": 3.0},
+    "G35_quad_ini": {"interpolation": "quadratic_interpolation", "initial_method": "hints", "sigma": 3.5},
+    "G40_quad_ini": {"interpolation": "quadratic_interpolation", "initial_method": "hints", "sigma": 4.0},
 }
 
 
@@ -41,6 +45,8 @@ def params(ds: str, nome: str) -> dict:
     v = VARIANTES[nome]
     p["multifocus"]["parameters"]["interpolation"] = v["interpolation"]
     p["hybrid"]["integration"]["initial_method"] = v["initial_method"]
+    if "sigma" in v:
+        p["multifocus"]["focus_measure"]["preprocessing"]["smooth_sigma"] = v["sigma"]
     return p
 
 

@@ -1,7 +1,7 @@
-"""Ablação da configuração final (código 1fa39ad, ζ = 0,3) para o cap. 7 da tese.
+"""Ablação da configuração final (etapa F, código 7e0eb0c, ζ = 0,3) para o cap. 7 da tese.
 
 Cada variante desliga UM componente da sinergia e mantém todo o resto igual à
-configuração final (Ehints/<ds>/hibrida_uh1_hw0.3):
+configuração final (sweep_v2/<ETAPA>/<ds>/hibrida_uh1_hw0.3):
 
   final            referência (run existente do sweep v2, não é refeito)
   sem_refoco       EF sobre o quadro central de cada luz (sem imagens refocadas), ζ = 0,3
@@ -10,14 +10,14 @@ configuração final (Ehints/<ds>/hibrida_uh1_hw0.3):
   wef_residuo      W^ef só com o fator do resíduo (sem rotacional)
   wef_rotacional   W^ef só com o fator do rotacional (sem resíduo)
   wef_constante    W^ef constante, igual à média de W^ef final do conjunto
-  wem_agudeza      W^em só com a agudeza relativa (sem c1)  (run existente: Ehints base_uh1_hw0.3)
+  wem_agudeza      W^em só com a agudeza relativa (sem c1)  (run existente: <ETAPA> base_uh1_hw0.3)
   wem_constante    W^em constante, igual à média de W^em final do conjunto
 
 As variantes "constante" e "sem_refoco" usam uma pasta-fonte sintética (cópia leve do
 run final com o arquivo trocado) e o rerun do pacote a partir do estágio adequado, de
 modo que nada em src/ precisa mudar.
 
-Saída: data/results/tese_cap7_ablacao/<ds>/<variante>/<run>/ e
+Saída: data/results/tese_cap7_ablacao_F/<ds>/<variante>/<run>/ e
 scripts/tese_cap7/saida/ablacao_cap7.csv.
 
 Uso: python scripts/tese_cap7/ablacao.py [-j 6] [--datasets d1,d2,d3,d4] [--so-coleta]
@@ -47,7 +47,11 @@ from hybrid_stereo_method.infrastructure.io.image_io import (
 
 RAIZ = Path(__file__).resolve().parents[2]
 SWEEP = RAIZ / "data" / "results" / "sweep_v2"
-OUT = RAIZ / "data" / "results" / "tese_cap7_ablacao"
+# Etapa da configuração final. "F" (02/12/2026: σ 2,5 sem mediana, interpolação
+# quadrática, Z^syn inicial = Z^em); a ablação anterior (Ehints, σ 3,5 + mediana)
+# está em data/results/tese_cap7_ablacao/.
+ETAPA = "F"
+OUT = RAIZ / "data" / "results" / "tese_cap7_ablacao_F"
 SAIDA = Path(__file__).resolve().parent / "saida"
 DADOS = RAIZ / "data" / "raw" / "datasets" / "hybrid"
 DSS = ("d1", "d2", "d3", "d4")
@@ -60,7 +64,7 @@ def ultimo(pasta: Path) -> Path | None:
 
 
 def run_final(ds: str) -> Path:
-    rd = ultimo(SWEEP / "Ehints" / ds / "hibrida_uh1_hw0.3")
+    rd = ultimo(SWEEP / ETAPA / ds / "hibrida_uh1_hw0.3")
     assert rd is not None, ds
     return rd
 
@@ -170,7 +174,7 @@ def specs(ds: str) -> list[dict]:
     return [
         {"nome": "sem_refoco", "modo": "photometric", "fonte": fonte_sem_refoco, "p": com()},
         {"nome": "sem_refoco_ef", "modo": "photometric", "fonte": fonte_sem_refoco,
-         "p": com(hybrid__integration__use_hints=False)},
+         "p": com(hybrid__integration__use_hints=False, hybrid__integration__initial_method="zero")},
         {"nome": "refoco_por_luz", "modo": "full", "fonte": None, "p": com(hybrid__refocus="per_light")},
         {"nome": "wef_residuo", "modo": "photometric", "fonte": lambda d: run_fonte(d),
          "p": com(photometric__confidence__method="residual")},
@@ -228,8 +232,8 @@ def coleta(dss) -> None:
     for ds in dss:
         fontes = {
             "final": run_final(ds),
-            "ef_sem_ancoras": ultimo(SWEEP / "Ehints" / ds / "hibrida_uh0_initzero"),
-            "wem_agudeza": ultimo(SWEEP / "Ehints" / ds / "base_uh1_hw0.3"),
+            "ef_sem_ancoras": ultimo(SWEEP / ETAPA / ds / "hibrida_uh0_initzero"),
+            "wem_agudeza": ultimo(SWEEP / ETAPA / ds / "base_uh1_hw0.3"),
         }
         for s in ("sem_refoco", "sem_refoco_ef", "refoco_por_luz", "wef_residuo",
                   "wef_rotacional", "wef_constante", "wem_constante"):
@@ -274,9 +278,6 @@ def main() -> None:
         regioes_ablacao([d for d in dss if d != "d4"])
 
 
-if __name__ == "__main__":
-    main()
-
 
 def regioes_ablacao(dss=("d1", "d2", "d3")) -> None:
     """RMSE (unid. de cena) por região — descontinuidades × interior — para cada variante.
@@ -295,8 +296,8 @@ def regioes_ablacao(dss=("d1", "d2", "d3")) -> None:
         zref = F.gt_em_cena(gt, a, c)
         m = F.mascara_descont(ds, b)
         fontes = {"final": run_final(ds),
-                  "ef_sem_ancoras": ultimo(SWEEP / "Ehints" / ds / "hibrida_uh0_initzero"),
-                  "wem_agudeza": ultimo(SWEEP / "Ehints" / ds / "base_uh1_hw0.3")}
+                  "ef_sem_ancoras": ultimo(SWEEP / ETAPA / ds / "hibrida_uh0_initzero"),
+                  "wem_agudeza": ultimo(SWEEP / ETAPA / ds / "base_uh1_hw0.3")}
         for s in ("sem_refoco", "sem_refoco_ef", "refoco_por_luz", "wef_residuo",
                   "wef_rotacional", "wef_constante", "wem_constante"):
             fontes[s] = ultimo(OUT / ds / s)
@@ -315,3 +316,7 @@ def regioes_ablacao(dss=("d1", "d2", "d3")) -> None:
     for r in linhas:
         print(f"{r['dataset']} {r['variante']:15s} total={r['rmse_total']:6.2f} "
               f"descont={r['rmse_descont']:6.2f} interior={r['rmse_interior']:6.2f}")
+
+
+if __name__ == "__main__":
+    main()
