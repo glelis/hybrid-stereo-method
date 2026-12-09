@@ -66,8 +66,8 @@ plt.rcParams.update({
 })
 TECNICAS = (("em", "EM isolado", "azul", "o"), ("ef", "EF sem âncoras", "laranja", "s"),
             ("syn", "EM+EF", "verde", "^"))
-NOME_CENA = {"Q": "quatro objetos", "D": "disco", "B": "bola", "C": "cone", "P": "pirâmide",
-             "R": "rampa", "F": "mistos", "T": "mistos sobrepostos"}
+NOME_CENA = {"Q": "quatro objetos", "D": "disco", "B": "esfera", "C": "cone", "P": "pirâmide",
+             "R": "rampa", "F": "mista", "T": "mista sobreposta"}
 CENAS_VALIDAS = ("Q", "B", "C", "P", "R", "F", "T")  # o disco (D) tem GT plano e fica de fora
 MAPA_ALTURA = "viridis"
 MAPA_ERRO = "Reds"
