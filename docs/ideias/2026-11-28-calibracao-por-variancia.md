@@ -1,4 +1,4 @@
-# Ideia (não implementada): escores de confiança calibrados como inversos de variância
+# Ideia (testada em 10/12/2026, refutada): escores de confiança calibrados como inversos de variância
 
 Registrada em 2026-11-28, durante a avaliação dos itens 3–5 das divergências tese × código
 (`revisoes/2026-11-27-divergencias/` no repositório da tese).
@@ -41,3 +41,11 @@ gaussiano independente, e ζ deixa de ser necessário (≈ 1 por construção).
 
 O cap. 6 apresenta ζ como hiperparâmetro. Esta ideia pode entrar no cap. 8 como trabalho
 futuro.
+
+## Resultado (10/12/2026)
+
+Testada em `scripts/tese_cap7/calibracao_variancia.py`; relatório em
+`docs/relatorios/2026-12-10-calibracao-variancia.md`. Com w = 1/σ²(escore), o ótimo de ζ'
+vai de 10 a 10⁵ entre C1–C3 (e ≤ 0,1 em C4), e nenhum ζ' alcança a final com ζ = 0,3. A
+variância por equação ignora a correlação espacial do erro do EF integrado. Fica pendente
+calibrar w^Z contra o erro da altura integrada pelo EF.
