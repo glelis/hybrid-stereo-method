@@ -5,9 +5,12 @@ Lê os metrics.json de data/results/sweep_v2 e grava um CSV consolidado
 
 Configurações (código de 2026-11-28: refoco comum, W^ef resíduo × rotacional, ajuste em Z,
 W^em = agudeza × c1, suavização gaussiana):
-  rec      laplaciano k9 + σ 3,5, solver original, ζ 0,3 nos 4 conjuntos (Ehints hibrida_uh1_hw0.3)
-  ef_only  mesma config, integração sem âncoras (Ehints hibrida_uh0_initzero)
-  hwX      curva de ζ com W^em híbrido (Ehints hibrida_uh1_hwX)
+  rec      etapa F (02/12/2026): laplaciano k9, só gaussiana σ 2,5, interpolação quadrática,
+           ζ 0,3 nos 4 conjuntos, Z^syn inicial = Z^em (F hibrida_uh1_hw0.3)
+  ef_only  mesma config, integração sem âncoras (F hibrida_uh0_initzero)
+  wem_agudeza / ponderada  W^em só agudeza; suavização ponderada por W^2 (F)
+  rec_E / ef_only_E  as mesmas com a config anterior (Ehints: σ 3,5 + mediana, linear)
+  hwX      curva de ζ (F hibrida_uh1_hwX)
   <var>_hwX curvas de ζ das 4 variantes do estágio E (base, hibrida, ponderada, hibrida_ponderada)
   dhints   escolha anterior: W^em antigo, ζ 0,2 (Dhints uh1_hw0.2; 0 em C4)
   antigo   recomendada com o código anterior (D antigo = números da 1ª versão do cap. 7)
@@ -90,8 +93,12 @@ def main() -> None:
     linhas = []
     for ds in DATASETS:
         for stage, cfg, rot in [
-            ("Ehints", "hibrida_uh1_hw0.3", "rec"),
-            ("Ehints", "hibrida_uh0_initzero", "ef_only"),
+            ("F", "hibrida_uh1_hw0.3", "rec"),
+            ("F", "hibrida_uh0_initzero", "ef_only"),
+            ("F", "base_uh1_hw0.3", "wem_agudeza"),
+            ("F", "hibrida_ponderada_uh1_hw0.3", "ponderada"),
+            ("Ehints", "hibrida_uh1_hw0.3", "rec_E"),
+            ("Ehints", "hibrida_uh0_initzero", "ef_only_E"),
             ("Dhints", "uh0_initzero" if ds == "d4" else "uh1_hw0.2", "dhints"),
             ("V", "legacy13", "legacy13"),
             ("D", "antigo", "antigo"),
@@ -100,7 +107,7 @@ def main() -> None:
             if r:
                 linhas.append(r)
         for hw in ("0.03", "0.1", "0.2", "0.3", "0.5", "1", "2", "5"):  # curva de ζ
-            r = linha("Ehints", ds, f"hibrida_uh1_hw{hw}", f"hw{hw}")
+            r = linha("F", ds, f"hibrida_uh1_hw{hw}", f"hw{hw}")
             if r:
                 linhas.append(r)
         for var in ("base", "hibrida", "ponderada", "hibrida_ponderada"):  # estágio E
@@ -114,7 +121,7 @@ def main() -> None:
         w.writeheader()
         w.writerows(linhas)
     for r in linhas:
-        if r["config"] in ("rec", "ef_only", "dhints", "legacy13", "antigo"):
+        if r["config"] in ("rec", "ef_only", "wem_agudeza", "ponderada", "rec_E", "ef_only_E"):
             print(
                 f"{r['dataset']} {r['config']:9s} r_syn={r['r_syn']:.4f} r_em={r['r_em']:.4f} "
                 f"nrmse_syn={r['rmse_syn_gt']/r['gt_std']:.3f} nrmse_em={r['rmse_em_gt']/r['gt_std']:.3f} "

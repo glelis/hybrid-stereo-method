@@ -65,8 +65,10 @@ PALETA = {
 COR_DS = {"d1": PALETA["azul"], "d2": PALETA["laranja"], "d3": PALETA["verde"], "d4": PALETA["ambar"]}
 MARCA_DS = {"d1": "o", "d2": "s", "d3": "^", "d4": "D"}
 MAPA_ALTURA = "viridis"
-ZETA_ADOTADO = 0.3  # estágio Ehints (código de 2026-11-28: W^em = agudeza × c1), mesmo ζ nos 4 conjuntos
-ETAPA = "Ehints"
+ZETA_ADOTADO = 0.3  # mesmo ζ nos 4 conjuntos
+# Etapa F (02/12/2026): σ 2,5 sem mediana, interpolação quadrática, Z^syn inicial = Z^em
+# (scripts/tese_cap7/etapa_F.py). A anterior era "Ehints" (σ 3,5 + mediana).
+ETAPA = "F"
 CFG_REC = "hibrida_uh1_hw0.3"
 CFG_EF = "hibrida_uh0_initzero"
 MAPA_ERRO = "Reds"

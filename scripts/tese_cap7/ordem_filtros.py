@@ -56,8 +56,16 @@ VARIANTES = {
 FINAL = "G35_M5"
 
 
+def run_final(ds: str) -> Path:
+    """Final de Ehints (σ 3,5 + mediana), base deste teste."""
+    rd = AB.ultimo(AB.SWEEP / "Ehints" / ds / "hibrida_uh1_hw0.3")
+    assert rd is not None, ds
+    return rd
+
+
 def params(ds: str, nome: str) -> dict:
-    p = copy.deepcopy(AB.params_base(ds))
+    p = yaml.safe_load((run_final(ds) / "parameters.yaml").read_text())
+    p.pop("rerun", None)
     ordem, smooth, sigma, med, k = VARIANTES[nome]
     pre = p["multifocus"]["focus_measure"]["preprocessing"]
     # a final tem de bater com o que a variante assume
@@ -94,7 +102,7 @@ def coleta(dss) -> list[dict]:
     linhas = []
     for ds in dss:
         for nome in VARIANTES:
-            rd = AB.run_final(ds) if nome == FINAL else AB.ultimo(OUT / ds / nome)
+            rd = run_final(ds) if nome == FINAL else AB.ultimo(OUT / ds / nome)
             if rd is None:
                 print(f"{ds} {nome}: sem run")
                 continue
