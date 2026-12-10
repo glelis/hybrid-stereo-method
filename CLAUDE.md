@@ -23,4 +23,17 @@ e salve em `docs/relatorios/`, antes de dar o ciclo por encerrado.
   - `## Pendências` — o que ficou em aberto ou o próximo passo.
 - Reporte os resultados como saíram: testes que falharam, etapas puladas e resultados
   negativos entram no relatório.
-- Inclua o relatório no commit da entrega (ver fluxo git: branch própria + squash na main).
+- Inclua o relatório no commit da entrega (ver fluxo git abaixo).
+
+## Fluxo git por ciclo de trabalho
+
+- **Cada ciclo de trabalho começa numa branch nova**, criada a partir da `main` atualizada
+  (`feat/<tema>`, `fix/<tema>`, `docs/<tema>`…). Nada é commitado direto na `main`.
+- Durante o ciclo, commite na branch do ciclo quantas vezes precisar.
+- **Ao terminar**, apresente o resultado e o relatório e **peça minha confirmação**. Só
+  integre depois que eu validar o trabalho e confirmar explicitamente.
+- **Integração (após a confirmação):** push da branch (`git push -u origin <branch>`),
+  depois `git checkout main && git merge --squash <branch>` e **um único commit** na
+  `main`, com mensagem que resuma o ciclo e cite a branch (`… (squash de <branch>)`), e
+  push da `main`.
+- **Nunca apague a branch do ciclo**, nem a local nem a remota. Ela fica como registro.
