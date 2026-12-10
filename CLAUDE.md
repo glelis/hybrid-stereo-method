@@ -37,3 +37,19 @@ e salve em `docs/relatorios/`, antes de dar o ciclo por encerrado.
   `main`, com mensagem que resuma o ciclo e cite a branch (`… (squash de <branch>)`), e
   push da `main`.
 - **Nunca apague a branch do ciclo**, nem a local nem a remota. Ela fica como registro.
+
+## Mensagens de commit
+
+- Toda mensagem de commit descreve **tudo o que foi feito** no commit, não só a mudança
+  principal. Use uma linha de título curta (`feat:`, `fix:`, `docs:`…) e um corpo em
+  tópicos que liste cada alteração: arquivos e módulos tocados, parâmetros e padrões que
+  mudaram, testes adicionados, resultados regenerados, e o que foi descartado ou ficou
+  pendente.
+- **No commit de squash na `main`:**
+  - o título termina com `(squash de <branch>)`, com o nome exato da branch do ciclo;
+  - o corpo começa com a linha `Branch: <branch>` e lista os commits da branch (hash curto
+    + título);
+  - em seguida, o corpo resume tudo o que o ciclo entregou, em tópicos, cobrindo todos os
+    commits da branch, sem copiar só a mensagem do último;
+  - cite o relatório do ciclo (`docs/relatorios/AAAA-MM-DD-<tema>.md`).
+- Mensagens em português, terminadas com a linha `Co-Authored-By` do Claude.
