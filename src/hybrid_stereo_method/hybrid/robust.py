@@ -17,7 +17,8 @@ HUBER_K = 1.345
 MAD_TO_SIGMA = 1.4826
 
 # Sinal de cada eixo de dZ no frame do array lido de beg-G.fni (fixado pelo teste de
-# ida e volta em tests/test_robust_roundtrip.py).
+# ida e volta em tests/test_robust_roundtrip.py: +1, +1 para sy = ±1; trocar
+# qualquer um dos dois faz o teste falhar). beg-H.fni traz o peso sem ζ.
 _SX = 1.0
 _SY = 1.0
 
@@ -90,3 +91,21 @@ def max_change(new: np.ndarray, old: np.ndarray, mask: np.ndarray) -> float:
     if not np.any(mask):
         return 0.0
     return float(np.max(np.abs(new[mask] - old[mask])))
+
+
+def load_solved_system(iters_dir) -> tuple[np.ndarray, np.ndarray | None]:
+    """Sistema que o C resolveu no nível 0: (G (H, W, 3), H (H+1, W+1, 2) ou None).
+
+    ``G`` = ``level-00/beg-G.fni``: inclinações já escaladas (slopes_scale) e peso.
+    ``H`` = ``level-00/beg-H.fni``: âncoras e peso, se houve ``-hints``.
+    Reintegrar com ``slopes_scale`` (1, 1), ``hints_map=H`` e o mesmo ζ reproduz a altura.
+    """
+    from pathlib import Path
+
+    from hybrid_stereo_method.infrastructure.io.image_io import read_fni_to_image_array
+
+    lv = Path(iters_dir) / "level-00"
+    G = read_fni_to_image_array(lv / "beg-G.fni")
+    h_path = lv / "beg-H.fni"
+    H = read_fni_to_image_array(h_path) if h_path.exists() else None
+    return G, H
