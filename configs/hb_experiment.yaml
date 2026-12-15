@@ -264,6 +264,19 @@ hybrid:
     # 0.17 with sy=+1; pipeline normals alone: 0.48 vs 0.09.
     slopes_scale: [1.0, -1.0]
 
+    # Integração robusta (IRLS): reintegra repesando cada equação pelo resíduo contra a
+    # solução corrente (Tukey c 4,685 / Huber k 1,345, escala MAD por cena). family:
+    # anchors | gradients | both. Desligada = integração de sempre, bit a bit.
+    # Spec: docs/superpowers/specs/2026-12-11-integracao-robusta-design.md.
+    robust:
+      enabled: false
+      family: both
+      function: tukey
+      c: null
+      max_iter: 5
+      tol: 0.01
+      floor: 0.001
+
 evaluation:
   # Avaliação automática contra o ground truth ao final do pipeline
   # (também disponível standalone:

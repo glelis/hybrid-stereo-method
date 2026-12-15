@@ -4,12 +4,15 @@ Extraídos de hybrid/main.py para que hybrid/rerun.py possa reexecutar o
 pipeline a partir de um estágio, reaproveitando as saídas de um run anterior.
 O comportamento é o mesmo do main: cada função lê e grava em ``output_path``.
 """
+import json
 import logging
 import os
+from pathlib import Path
 
 import numpy as np
 
 from hybrid_stereo_method.hybrid.integrate import integrate_normals_to_height
+from hybrid_stereo_method.hybrid.robust import parse_robust_config, robust_integrate
 from hybrid_stereo_method.infrastructure.io.image_io import find_all_files, save_image
 from hybrid_stereo_method.photometric.main_wps import main as photometric_stereo_main
 
@@ -40,6 +43,8 @@ def run_integration_stage(output_path: str, parameters: dict) -> np.ndarray | No
     from hybrid_stereo_method.hybrid.main import build_integration_config, fallback_without_hints
 
     integration_params = parameters.get("hybrid", {}).get("integration", {})
+    # Integração robusta (IRLS, spec 2026-12-11): validada antes de rodar qualquer coisa.
+    robust_cfg = parse_robust_config(integration_params.get("robust"))
     integration_config = build_integration_config(
         integration_params, debug=parameters["experiment"]["settings"].get("debug", False)
     )
@@ -105,6 +110,12 @@ def run_integration_stage(output_path: str, parameters: dict) -> np.ndarray | No
         logging.error(f"Integration failed: {e}")
         return None
 
+    if robust_cfg.enabled:
+        height_map = _run_robust(
+            integration_output, integration_config,
+            hints_weight if hints_fni_path is not None else 0.0, robust_cfg, height_map,
+        )
+
     height_npy_path = os.path.join(integration_output, "height_map.npy")
     np.save(height_npy_path, height_map)
     logging.info(f"Height map saved to: {height_npy_path}")
@@ -113,6 +124,23 @@ def run_integration_stage(output_path: str, parameters: dict) -> np.ndarray | No
     logging.info(f"Height map shape: {height_map.shape}")
     logging.info(f"Height map range: [{height_map.min():.4f}, {height_map.max():.4f}]")
     return height_map
+
+
+def _run_robust(integration_output: str, integration_config, hints_weight: float,
+                robust_cfg, first_height: np.ndarray) -> np.ndarray:
+    """Laço IRLS sobre a 1ª integração; grava fatores e log, devolve a altura final."""
+    out = Path(integration_output)
+    np.save(out / "height_map_irls0.npy", first_height)
+    logging.info(f"Robust integration (IRLS): {robust_cfg}")
+    res = robust_integrate(out / "height-iters", out / "irls", integration_config,
+                           hints_weight, robust_cfg)
+    if res.factors_G is not None:
+        np.save(out / "robust_weights_G.npy", res.factors_G)
+    if res.factors_Z is not None:
+        np.save(out / "robust_weights_Z.npy", res.factors_Z)
+    (out / "robust_log.json").write_text(json.dumps(res.log, indent=2))
+    logging.info(f"Robust integration: {len(res.log)} iterations, last {res.log[-1]}")
+    return res.height
 
 
 def run_evaluation_stage(output_path: str, parameters: dict, data_dir: str) -> None:
