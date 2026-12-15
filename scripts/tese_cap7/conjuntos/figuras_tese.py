@@ -68,7 +68,10 @@ TECNICAS = (("em", "EM isolado", "azul", "o"), ("ef", "EF sem âncoras", "laranj
             ("syn", "EM+EF", "verde", "^"))
 NOME_CENA = {"Q": "quatro objetos", "D": "disco", "B": "esfera", "C": "cone", "P": "pirâmide",
              "R": "rampa", "F": "mista", "T": "mista sobreposta"}
-CENAS_VALIDAS = ("Q", "B", "C", "P", "R", "F", "T")  # o disco (D) tem GT plano e fica de fora
+# As cenas de um só objeto esfera (B), cone (C) e pirâmide (P) foram retiradas do cap. 7 (decisão do
+# autor, 15/12/2026): ficam fora da tabela e das figuras, embora os runs continuem no catálogo.
+CENAS_RETIRADAS = ("B", "C", "P")
+CENAS_VALIDAS = ("Q", "R", "F", "T")  # o disco (D) tem GT plano e fica de fora das comparações
 MAPA_ALTURA = "viridis"
 MAPA_ERRO = "Reds"
 VIRGULA = matplotlib.ticker.FuncFormatter(lambda x, _: f"{x:g}".replace(".", ","))
@@ -95,6 +98,8 @@ def metricas(dados: dict, c: Conjunto) -> dict:
 def tabela_tese(dados: dict) -> None:
     grupos: dict[Conjunto, list[str]] = {}
     for g, c in catalogo():
+        if c.cena in CENAS_RETIRADAS:
+            continue
         grupos.setdefault(c, []).append(g)
     linhas = []
     for c, gs in grupos.items():
@@ -204,8 +209,8 @@ def salvar(fig, nome: str) -> None:
 
 
 def fig_cenas() -> None:
-    """Imagem nítida (luz 0) e Z^ref das sete cenas válidas."""
-    fig, axs = plt.subplots(2, 7, figsize=(13, 3.3))
+    """Imagem nítida (luz 0) e Z^ref das quatro cenas válidas."""
+    fig, axs = plt.subplots(2, len(CENAS_VALIDAS), figsize=(8, 3.6))
     for k, cena in enumerate(CENAS_VALIDAS):
         mp = mapas(replace(BASE, cena=cena))
         axs[0, k].imshow(np.clip(mp["nitida"], 0, 1))
@@ -303,14 +308,13 @@ def fig_replicas(v: dict[str, np.ndarray]) -> None:
 
 
 def fig_casos() -> None:
-    """Dois casos em que o EM+EF perde para o EF: cone e quatro objetos sem textura com g = 0,9.
+    """Caso em que o EM+EF perde para o EF: quatro objetos sem textura com g = 0,9.
 
     Para cada caso, uma linha de alturas (Z^em, EF sem âncoras, EM+EF, Z^ref) e uma de erro
     absoluto (mesma escala nos três mapas do caso, saturada no percentil 99) mais a imagem nítida.
     """
-    casos = ((replace(BASE, cena="C"), "cone"),
-             (replace(BASE, contraste=0.0, gloss=0.9), "quatro objetos sem textura,\ncomponente lustrosa 0,9"))
-    fig, axs = plt.subplots(4, 4, figsize=(11, 8.6))
+    casos = ((replace(BASE, contraste=0.0, gloss=0.9), "quatro objetos sem textura,\ncomponente lustrosa 0,9"),)
+    fig, axs = plt.subplots(2 * len(casos), 4, figsize=(11, 4.4 * len(casos)), squeeze=False)
     for r, (c, rotulo) in enumerate(casos):
         mp = mapas(c)
         vmin, vmax = np.nanpercentile(mp["ref"], [0.5, 99.5])
@@ -328,7 +332,7 @@ def fig_casos() -> None:
         le[3].imshow(np.clip(mp["nitida"], 0, 1))
         le[3].set_title("imagem nítida (luz 0)", fontsize=8)
         barra(fig, ie, le[2], r"|erro| ($\sigma_{\mathrm{ref}}$)")
-        lh[0].set_ylabel(f"({'ab'[r]}) {rotulo}\naltura", fontsize=8)
+        lh[0].set_ylabel(f"{rotulo}\naltura", fontsize=8)
         le[0].set_ylabel("|erro|", fontsize=8)
         for a in list(lh) + list(le):
             sem_eixos(a)
