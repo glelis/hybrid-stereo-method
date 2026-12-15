@@ -1,0 +1,398 @@
+# Registro dos conjuntos sintéticos (gerado por scripts/tese_cap7/conjuntos/registrar.py).
+# pixel_size e sy medidos com hybrid_stereo_method.evaluation.calibration.calibrate;
+# pixel_size null = calibração falhou (ver campo erro). sy = -1 em todos os conjuntos do Stolfi.
+_verif-d1/gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs01-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: _verif-d1/gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs01-kr07
+  pixel_size: 1.8
+  sy: -1
+  grupos: []
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs01-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs01-kr07
+  pixel_size: 1.8
+  sy: -1
+  grupos: []
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - base
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr10:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr10
+  pixel_size: 1.81
+  sy: -1
+  grupos: []
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - contraste
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.25-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.25-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - contraste
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.50-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.50-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - contraste
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.25-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.25-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - gloss
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.50-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.50-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - gloss
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.90-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.90-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - gloss
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.10-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.10-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - ambiente
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.25-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.25-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - ambiente
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.00-f9-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.00-f9-sNA-hs02-kr07
+  pixel_size: 1.89
+  sy: -1
+  grupos:
+  - focos
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c1.00-g0.00-a0.00-f24-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c1.00-g0.00-a0.00-f24-sNA-hs02-kr07
+  pixel_size: 1.71
+  sy: -1
+  grupos:
+  - focos
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.00-g0.25-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.00-g0.25-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.00-g0.50-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.00-g0.50-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.00-g0.90-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.00-g0.90-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.25-g0.25-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.25-g0.25-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.25-g0.50-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.25-g0.50-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.25-g0.90-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.25-g0.90-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.50-g0.25-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.50-g0.25-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.50-g0.50-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.50-g0.50-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gQ-0512x0384-c0.50-g0.90-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gQ-0512x0384-c0.50-g0.90-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.81
+  sy: -1
+  grupos:
+  - grade
+  z_faixa:
+  - 20.0
+  - 276.0
+gD-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gD-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 0.09
+  sy: 1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 404.0
+gB-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gB-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 2.26
+  sy: -1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 404.0
+gC-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gC-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 0.97
+  sy: -1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 404.0
+gP-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gP-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 0.97
+  sy: -1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 404.0
+gR-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gR-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.0
+  sy: -1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 1.15
+  sy: -1
+  grupos:
+  - cena
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gT-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gT-0512x0384-c1.00-g0.00-a0.00-f12-sNA-hs02-kr07
+  pixel_size: 0.83
+  sy: -1
+  grupos:
+  - cena
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s01-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s01-hs02-kr07
+  pixel_size: 1.17
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s02-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s02-hs02-kr07
+  pixel_size: 1.34
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s03-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s03-hs02-kr07
+  pixel_size: 1.37
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s04-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s04-hs02-kr07
+  pixel_size: 1.12
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s05-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s05-hs02-kr07
+  pixel_size: 1.24
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s06-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s06-hs02-kr07
+  pixel_size: 1.04
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s07-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s07-hs02-kr07
+  pixel_size: 1.03
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s08-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s08-hs02-kr07
+  pixel_size: 1.14
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
+gF-0512x0384-c1.00-g0.00-a0.00-f12-s09-hs02-kr07:
+  input: data/raw/datasets/hybrid/gen
+  data_folder: gF-0512x0384-c1.00-g0.00-a0.00-f12-s09-hs02-kr07
+  pixel_size: 1.15
+  sy: -1
+  grupos:
+  - replica
+  z_faixa:
+  - 20.0
+  - 70.0
